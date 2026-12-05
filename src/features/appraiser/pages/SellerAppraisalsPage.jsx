@@ -1,3 +1,4 @@
+import { skipToken, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -15,11 +16,30 @@ import {
 import { useSession } from '@/features/auth/hooks/useSession'
 import { formatLocalDate, formatVnd } from '@/features/appraiser/utils/formatters'
 import { useCurrentTime } from '@/features/appraiser/hooks/useCurrentTime'
+import { getMyProducts } from '@/services/products/productService'
 
 export function SellerAppraisalsPage() {
   const { t, i18n } = useTranslation()
   const { profileQuery } = useSession()
   const userId = profileQuery.data?.id
+  const productsQuery = useQuery({
+    queryKey: ['products', 'mine', userId, 'appraisal-select'],
+    queryFn: userId
+      ? async ({ signal }) => {
+          const items = []
+          let page = 1
+          let hasNext = true
+          while (hasNext) {
+            const result = await getMyProducts({ page, size: 100, signal })
+            items.push(...result.items)
+            hasNext = result.hasNext
+            page += 1
+          }
+          return items.filter((product) => product.status === 'ACTIVE')
+        }
+      : skipToken,
+    retry: false,
+  })
   const [page, setPage] = useState(1)
   const [assignmentPage, setAssignmentPage] = useState(1)
   const now = useCurrentTime()
@@ -42,16 +62,12 @@ export function SellerAppraisalsPage() {
       return
     }
     const payload = {
-      listingId: String(data.get('listingId')).trim(),
+      listingId: String(data.get('listingId') ?? '').trim(),
       description: String(data.get('description')).trim(),
       expectedPrice: Number(data.get('expectedPrice')),
       deadline: deadline.toISOString(),
     }
-    if (
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-        payload.listingId,
-      )
-    ) {
+    if (!productsQuery.data?.some((product) => product.id === payload.listingId)) {
       setError(t('sellerAppraisals.listingIdError'))
       return
     }
@@ -96,12 +112,28 @@ export function SellerAppraisalsPage() {
         <h2 className="sm:col-span-2 text-lg font-semibold">{t('sellerAppraisals.createTitle')}</h2>
         <label className="grid gap-2 text-sm">
           {t('sellerAppraisals.listingId')}
-          <input
+          <select
             name="listingId"
             required
-            type="text"
+            defaultValue=""
+            disabled={productsQuery.isPending || productsQuery.isError || !productsQuery.data?.length}
             className="min-h-11 rounded-lg border border-input bg-background px-3"
-          />
+          >
+            <option value="" disabled>
+              {productsQuery.isPending
+                ? t('sellerAppraisals.productsLoading')
+                : productsQuery.isError
+                  ? t('sellerAppraisals.productsError')
+                  : !productsQuery.data?.length
+                    ? t('sellerAppraisals.noActiveProducts')
+                    : t('sellerAppraisals.chooseProduct')}
+            </option>
+            {productsQuery.data?.map((product) => (
+              <option key={product.id} value={product.id}>
+                {product.title} · {formatVnd(product.price, i18n.language)}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="grid gap-2 text-sm">
           {t('sellerAppraisals.expectedPrice')}
