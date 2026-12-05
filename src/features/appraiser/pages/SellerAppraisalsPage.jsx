@@ -16,21 +16,44 @@ import {
 import { useSession } from '@/features/auth/hooks/useSession'
 import { formatLocalDate, formatVnd } from '@/features/appraiser/utils/formatters'
 import { useCurrentTime } from '@/features/appraiser/hooks/useCurrentTime'
-import { getMyProducts } from '@/services/products/productService'
+import { getStoreContext } from '@/features/stores/getStoreContext'
+import { useMyStaffProfile } from '@/features/stores/hooks/useMyStaffProfile'
+import { useMyStore } from '@/features/stores/hooks/useMyStore'
+import {
+  getMyProducts,
+  getMyStoreProducts,
+  getStoreProducts,
+} from '@/services/products/productService'
 
 export function SellerAppraisalsPage() {
   const { t, i18n } = useTranslation()
   const { profileQuery } = useSession()
   const userId = profileQuery.data?.id
+  const isOwner = profileQuery.data?.roles?.includes('OWNER') ?? false
+  const isStaff = profileQuery.data?.roles?.includes('STAFF') ?? false
+  const staffProfileQuery = useMyStaffProfile(isStaff ? userId : undefined)
+  const staffContext = getStoreContext(
+    profileQuery.data,
+    staffProfileQuery.isError ? undefined : staffProfileQuery.data,
+  )
+  const storeQuery = useMyStore(isOwner ? userId : undefined)
+  const storeId = isOwner ? storeQuery.data?.id : staffContext.storeId
+  const canLoadProducts =
+    userId && !profileQuery.isError && ((!isOwner && !isStaff) || Boolean(storeId))
   const productsQuery = useQuery({
-    queryKey: ['products', 'mine', userId, 'appraisal-select'],
-    queryFn: userId
+    queryKey: ['products', 'appraisal-select', userId, isOwner || isStaff ? storeId : null],
+    queryFn: canLoadProducts
       ? async ({ signal }) => {
           const items = []
           let page = 1
           let hasNext = true
-          while (hasNext) {
-            const result = await getMyProducts({ page, size: 100, signal })
+          while (hasNext && page <= 1000) {
+            const options = { page, size: 100, signal }
+            const result = isOwner
+              ? await getMyStoreProducts(options)
+              : isStaff
+                ? await getStoreProducts({ ...options, storeId })
+                : await getMyProducts(options)
             items.push(...result.items)
             hasNext = result.hasNext
             page += 1
@@ -40,6 +63,14 @@ export function SellerAppraisalsPage() {
       : skipToken,
     retry: false,
   })
+  const productsLoading =
+    productsQuery.isPending &&
+    (canLoadProducts || (isOwner && storeQuery.isPending) || (isStaff && staffProfileQuery.isPending))
+  const productsLoadError =
+    productsQuery.isError ||
+    profileQuery.isError ||
+    (isOwner && storeQuery.isError) ||
+    (isStaff && staffProfileQuery.isError)
   const [page, setPage] = useState(1)
   const [assignmentPage, setAssignmentPage] = useState(1)
   const now = useCurrentTime()
@@ -116,13 +147,13 @@ export function SellerAppraisalsPage() {
             name="listingId"
             required
             defaultValue=""
-            disabled={productsQuery.isPending || productsQuery.isError || !productsQuery.data?.length}
+            disabled={productsLoading || productsLoadError || !productsQuery.data?.length}
             className="min-h-11 rounded-lg border border-input bg-background px-3"
           >
             <option value="" disabled>
-              {productsQuery.isPending
+              {productsLoading
                 ? t('sellerAppraisals.productsLoading')
-                : productsQuery.isError
+                : productsLoadError
                   ? t('sellerAppraisals.productsError')
                   : !productsQuery.data?.length
                     ? t('sellerAppraisals.noActiveProducts')
