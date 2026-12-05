@@ -15,6 +15,7 @@ import { Link, NavLink, Outlet } from 'react-router'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { appraiserKeys } from '@/features/appraiser/appraiserKeys'
 import { AppraiserStatusBadge } from '@/features/appraiser/components/AppraiserStatusBadge'
+import { useMyAppraiserStatus } from '@/features/appraiser/hooks/useAppraiserData'
 import { useSession } from '@/features/auth/hooks/useSession'
 import { cn } from '@/lib/utils'
 
@@ -58,6 +59,7 @@ export function AppraiserLayout() {
   const profile = profileQuery.data
   const userId = profile?.id
   const isAppraiser = Boolean(profile?.roles?.includes('APPRAISER'))
+  const statusQuery = useMyAppraiserStatus(userId, !isAppraiser)
 
   // Passively observe appraiser profile/status already cached by child routes (zero extra requests).
   const cachedProfileQuery = useQuery({
@@ -65,22 +67,17 @@ export function AppraiserLayout() {
     queryFn: () => null,
     enabled: false,
   })
-  const cachedStatusQuery = useQuery({
-    queryKey: appraiserKeys.status(userId),
-    queryFn: () => null,
-    enabled: false,
-  })
-
   const appraiserProfile = cachedProfileQuery.data
   const hasNoProfile =
     cachedProfileQuery.error?.code === 'APPRAISER_PROFILE_NOT_FOUND' &&
     cachedProfileQuery.error?.status === 404
   const resolvedStatus =
-    cachedStatusQuery.data?.status ??
+    statusQuery.data?.status ??
     appraiserProfile?.status ??
     (hasNoProfile ? 'NOT_REGISTERED' : isAppraiser ? 'ACTIVE' : 'NOT_REGISTERED')
+  const hasWorkspaceAccess = isAppraiser || resolvedStatus === 'ACTIVE'
 
-  const orderedNavigation = isAppraiser
+  const orderedNavigation = hasWorkspaceAccess
     ? workspaceNavigation
     : [
         ...workspaceNavigation.filter((item) => !item.requiresRole),
@@ -119,7 +116,7 @@ export function AppraiserLayout() {
             </p>
             <nav aria-label={t('appraiser.nav.label')} className="appraiser-sidebar-nav">
               {orderedNavigation.map(({ to, label, icon: Icon, end, requiresRole }) => {
-                const isLocked = requiresRole && !isAppraiser
+                const isLocked = requiresRole && !hasWorkspaceAccess
 
                 if (isLocked) {
                   return (
@@ -151,7 +148,7 @@ export function AppraiserLayout() {
                 )
               })}
             </nav>
-            {!isAppraiser && (
+            {!hasWorkspaceAccess && (
               <p className="mt-2 hidden px-2.5 text-[11px] leading-4 text-muted-foreground lg:block">
                 {t('appraiser.layout.lockedHint')}
               </p>
