@@ -2,15 +2,8 @@ import { ArrowRight, BriefcaseBusiness, ClipboardList, UserRound, WalletCards } 
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
-import { useSession } from '@/features/auth/hooks/useSession'
-import {
-  useMyAppraisalAssignments,
-  useMyAppraisalApplications,
-  useMyAppraisalInvitations,
-  useMyAppraiserCommissions,
-  useOpenAppraisalRequests,
-} from '@/features/appraiser/hooks/useAppraiserData'
 import { AppraiserPageShell } from '@/features/appraiser/components/AppraiserPageShell'
+import { AppraiserUnavailableState } from '@/features/appraiser/components/AppraiserUnavailableState'
 
 const destinations = [
   { to: '/appraiser/requests', label: 'appraiser.overview.requests', icon: ClipboardList },
@@ -25,45 +18,6 @@ const destinations = [
 
 export function AppraiserOverviewPage() {
   const { t } = useTranslation()
-  const { profileQuery } = useSession()
-  const userId = profileQuery.data?.id
-  const requestsQuery = useOpenAppraisalRequests(userId)
-  const applicationsQuery = useMyAppraisalApplications(userId)
-  const invitationsQuery = useMyAppraisalInvitations(userId)
-  const assignmentsQuery = useMyAppraisalAssignments(userId)
-  const commissionsQuery = useMyAppraiserCommissions(userId)
-  const summary = [
-    {
-      label: 'appraiser.overview.openRequests',
-      value: requestsQuery.data?.totalElements,
-      query: requestsQuery,
-      to: '/appraiser/requests',
-    },
-    {
-      label: 'appraiser.overview.applications',
-      value: applicationsQuery.data?.totalElements,
-      query: applicationsQuery,
-      to: '/appraiser/opportunities?tab=applications',
-    },
-    {
-      label: 'appraiser.overview.invitations',
-      value: invitationsQuery.data?.totalElements,
-      query: invitationsQuery,
-      to: '/appraiser/opportunities?tab=invitations',
-    },
-    {
-      label: 'appraiser.overview.assignments',
-      value: assignmentsQuery.data?.totalElements,
-      query: assignmentsQuery,
-      to: '/appraiser/assignments',
-    },
-    {
-      label: 'appraiser.overview.commissions',
-      value: commissionsQuery.data?.length,
-      query: commissionsQuery,
-      to: '/appraiser/commissions',
-    },
-  ]
 
   return (
     <AppraiserPageShell
@@ -83,23 +37,10 @@ export function AppraiserOverviewPage() {
           </p>
         </section>
 
-        <section
-          aria-label={t('appraiser.overview.liveSummary')}
-          className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
-        >
-          {summary.map(({ label, value, query, to }) => (
-            <Link
-              key={label}
-              to={to}
-              className="flex min-h-24 items-center justify-between gap-3 rounded-xl border border-border bg-card p-5 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span className="text-sm text-muted-foreground">{t(label)}</span>
-              <span className="text-2xl font-semibold tabular-nums">
-                {query.isPending ? '…' : query.isError ? '—' : (value ?? 0)}
-              </span>
-            </Link>
-          ))}
-        </section>
+        <AppraiserUnavailableState
+          title={t('appraiser.overview.dataTitle')}
+          description={t('appraiser.overview.dataDescription')}
+        />
 
         <section aria-labelledby="appraiser-shortcuts-title" className="space-y-3">
           <h2 id="appraiser-shortcuts-title" className="text-lg font-semibold">

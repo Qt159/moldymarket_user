@@ -194,43 +194,36 @@ export function SellerAppraisalAssignmentPage() {
                   )}
                 </div>
               )}
-              {report.status === 'SUBMITTED' &&
-                submitted?.id === report.id &&
-                rejectionCount < 3 && (
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      disabled={accept.isPending || reject.isPending}
-                      onClick={() => void reportAction(report.id, 'accept')}
-                    >
-                      {t('sellerAppraisals.acceptReport')}
+              {report.status === 'SUBMITTED' && submitted?.id === report.id && (
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    disabled={accept.isPending || reject.isPending}
+                    onClick={() => void reportAction(report.id, 'accept')}
+                  >
+                    {t('sellerAppraisals.acceptReport')}
+                  </Button>
+                  <form
+                    className="flex flex-1 flex-wrap gap-2"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      const reason = new FormData(event.currentTarget).get('reason')
+                      if (String(reason).trim())
+                        void reportAction(report.id, 'reject', String(reason).trim())
+                    }}
+                  >
+                    <input
+                      name="reason"
+                      required
+                      minLength="1"
+                      maxLength="2000"
+                      placeholder={t('sellerAppraisals.rejectionReason')}
+                      className="min-h-11 min-w-48 flex-1 rounded-lg border border-input bg-background px-3"
+                    />
+                    <Button variant="outline" disabled={accept.isPending || reject.isPending}>
+                      {t('sellerAppraisals.rejectReport')}
                     </Button>
-                    <form
-                      className="flex flex-1 flex-wrap gap-2"
-                      onSubmit={(event) => {
-                        event.preventDefault()
-                        const reason = new FormData(event.currentTarget).get('reason')
-                        if (String(reason).trim())
-                          void reportAction(report.id, 'reject', String(reason).trim())
-                      }}
-                    >
-                      <input
-                        name="reason"
-                        required
-                        minLength="1"
-                        maxLength="2000"
-                        placeholder={t('sellerAppraisals.rejectionReason')}
-                        className="min-h-11 min-w-48 flex-1 rounded-lg border border-input bg-background px-3"
-                      />
-                      <Button variant="outline" disabled={accept.isPending || reject.isPending}>
-                        {t('sellerAppraisals.rejectReport')}
-                      </Button>
-                    </form>
-                  </div>
-                )}
-              {report.status === 'SUBMITTED' && rejectionCount >= 3 && (
-                <p className="rounded-lg bg-warning/10 p-3 text-sm">
-                  {t('sellerAppraisals.revisionLimitReached')}
-                </p>
+                  </form>
+                </div>
               )}
             </article>
           ))

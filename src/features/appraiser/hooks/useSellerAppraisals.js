@@ -3,6 +3,7 @@ import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/reac
 import { appraiserKeys } from '@/features/appraiser/appraiserKeys'
 import {
   acceptAppraisalReport,
+  acceptAppraisalInvitationFee,
   cancelAppraisalInvitation,
   cancelAppraisalRequest,
   createAppraisalRequest,
@@ -15,6 +16,7 @@ import {
   getRequestInvitations,
   getSellerAppraisalAssignments,
   rejectAppraisalReport,
+  rejectAppraisalInvitationFee,
   selectAppraiserForRequest,
 } from '@/services/appraisal/appraisalService'
 
@@ -128,6 +130,12 @@ export function useCreateSellerInvitation(userId) {
 }
 export function useCancelSellerInvitation(userId) {
   return useSellerMutation(userId, cancelAppraisalInvitation)
+}
+export function useAcceptSellerInvitationFee(userId) {
+  return useSellerMutation(userId, acceptAppraisalInvitationFee)
+}
+export function useRejectSellerInvitationFee(userId) {
+  return useSellerMutation(userId, rejectAppraisalInvitationFee)
 }
 export function useSelectRequestAppraiser(userId) {
   return useSellerMutation(userId, selectAppraiserForRequest)

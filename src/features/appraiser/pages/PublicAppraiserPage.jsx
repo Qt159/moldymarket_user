@@ -7,7 +7,6 @@ import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { AppraiserStatusBadge } from '@/features/appraiser/components/AppraiserStatusBadge'
 import { Button } from '@/components/ui/button'
-import { useSession } from '@/features/auth/hooks/useSession'
 import { getPublicAppraiserProfile } from '@/services/appraiser/appraiserService'
 import { getAppraiserReviews } from '@/services/appraisal/appraisalService'
 import { formatLocalDate } from '@/features/appraiser/utils/formatters'
@@ -16,18 +15,18 @@ import { normalizeFileUrl } from '@/services/files/fileUrl'
 export function PublicAppraiserPage() {
   const { t, i18n } = useTranslation()
   const { appraiserId } = useParams()
-  const { profileQuery } = useSession()
   const [page, setPage] = useState(1)
   const profile = useQuery({
     queryKey: ['publicAppraiser', appraiserId],
-    queryFn: ({ signal }) => getPublicAppraiserProfile({ appraiserId, signal }),
-    enabled: Boolean(profileQuery.data?.id && appraiserId),
+    queryFn: ({ signal }) => getPublicAppraiserProfile({ appraiserProfileId: appraiserId, signal }),
+    enabled: Boolean(appraiserId),
     retry: false,
   })
+  const appraiserUserId = profile.data?.userId
   const reviews = useQuery({
-    queryKey: ['appraiserReviews', appraiserId, page],
-    queryFn: ({ signal }) => getAppraiserReviews({ appraiserId, page, signal }),
-    enabled: Boolean(profileQuery.data?.id && appraiserId),
+    queryKey: ['appraiserReviews', appraiserUserId, page],
+    queryFn: ({ signal }) => getAppraiserReviews({ appraiserUserId, page, signal }),
+    enabled: Boolean(appraiserUserId),
     retry: false,
   })
   return (
@@ -76,7 +75,11 @@ export function PublicAppraiserPage() {
       )}
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">{t('appraiserDirectory.reviews')}</h2>
-        {reviews.isPending ? (
+        {!appraiserUserId ? (
+          <p className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">
+            {t('appraiserDirectory.reviewsUnavailableWithoutUserId')}
+          </p>
+        ) : reviews.isPending ? (
           <p role="status">{t('appraiserDirectory.loading')}</p>
         ) : reviews.isError ? (
           <ErrorState
@@ -102,10 +105,10 @@ export function PublicAppraiserPage() {
               <p className="mt-2 whitespace-pre-wrap text-sm">{review.comment || '—'}</p>
               <p className="mt-2 text-xs text-muted-foreground">
                 {t('appraiserDirectory.reviewMetrics', {
-                  accuracy: review.accuracy,
-                  professionalism: review.professionalism,
-                  communication: review.communication,
-                  timeliness: review.timeliness,
+                  accuracy: review.accuracyScore ?? '—',
+                  professionalism: review.professionalismScore ?? '—',
+                  communication: review.communicationScore ?? '—',
+                  timeliness: review.timelinessScore ?? '—',
                 })}
               </p>
             </article>

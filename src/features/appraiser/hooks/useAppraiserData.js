@@ -2,7 +2,6 @@ import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/reac
 
 import { appraiserKeys } from '@/features/appraiser/appraiserKeys'
 import {
-  acceptAppraisalInvitation,
   applyToAppraisalRequest,
   cancelAppraisalAssignment,
   getAppraisalApplication,
@@ -15,6 +14,7 @@ import {
   getMyAppraisalAssignments,
   getMyAppraisalInvitations,
   getOpenAppraisalRequests,
+  proposeAppraisalInvitationFee,
   rejectAppraisalInvitation,
   startAppraisalAssignment,
   submitAppraisalReport,
@@ -160,13 +160,12 @@ export function useAppraisalReportHistory(userId, assignmentId, enabled = true) 
   })
 }
 
-export function useAppraiserReviews(userId, appraiserId, page = 1) {
+export function useAppraiserReviews(userId, page = 1) {
   return useQuery({
-    queryKey: appraiserKeys.reviews(userId, appraiserId, page),
-    queryFn:
-      userId && appraiserId
-        ? ({ signal }) => getAppraiserReviews({ appraiserId, page, signal })
-        : skipToken,
+    queryKey: appraiserKeys.reviews(userId, page),
+    queryFn: userId
+      ? ({ signal }) => getAppraiserReviews({ appraiserUserId: userId, page, signal })
+      : skipToken,
     retry: false,
   })
 }
@@ -285,8 +284,14 @@ function useInvitationAction(userId, mutationFn) {
   })
 }
 
-export function useAcceptAppraisalInvitation(userId) {
-  return useInvitationAction(userId, acceptAppraisalInvitation)
+export function useProposeAppraisalInvitationFee(userId) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: proposeAppraisalInvitationFee,
+    retry: false,
+    onSuccess: async () =>
+      queryClient.invalidateQueries({ queryKey: ['appraiser', userId, 'invitations'] }),
+  })
 }
 
 export function useRejectAppraisalInvitation(userId) {

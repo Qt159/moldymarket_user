@@ -65,7 +65,9 @@ export function SellerAppraisalsPage() {
   })
   const productsLoading =
     productsQuery.isPending &&
-    (canLoadProducts || (isOwner && storeQuery.isPending) || (isStaff && staffProfileQuery.isPending))
+    (canLoadProducts ||
+      (isOwner && storeQuery.isPending) ||
+      (isStaff && staffProfileQuery.isPending))
   const productsLoadError =
     productsQuery.isError ||
     profileQuery.isError ||
@@ -307,12 +309,9 @@ export function SellerAppraisalsPage() {
             >
               <div className="flex items-center gap-2">
                 <AppraiserStatusBadge domain="assignment" status={assignment.status} />
-                <Link
-                  to={`/appraisers/${encodeURIComponent(assignment.appraiserId)}`}
-                  className="text-sm underline underline-offset-4"
-                >
+                <span className="text-sm">
                   {assignment.appraiserName ?? assignment.appraiserId}
-                </Link>
+                </span>
                 <span className="text-sm font-semibold">
                   {formatVnd(assignment.agreedFee, i18n.language)}
                 </span>

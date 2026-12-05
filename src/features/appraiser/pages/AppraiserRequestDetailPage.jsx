@@ -291,8 +291,8 @@ export function AppraiserRequestDetailPage() {
                 <input
                   id="appraiser-proposed-fee"
                   type="number"
-                  min="0.01"
-                  step="0.01"
+                  min="1"
+                  step="1"
                   aria-invalid={Boolean(formState.errors.proposedFee)}
                   className="min-h-11 rounded-lg border border-input bg-background px-3 font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   {...register('proposedFee')}
