@@ -3,6 +3,7 @@ import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/reac
 import { appraiserKeys } from '@/features/appraiser/appraiserKeys'
 import {
   acceptAppraisalReport,
+  acceptAppraisalInvitationFee,
   cancelAppraisalAssignment,
   cancelAppraisalInvitation,
   cancelAppraisalRequest,

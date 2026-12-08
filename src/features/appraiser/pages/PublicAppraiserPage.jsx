@@ -69,7 +69,7 @@ export function PublicAppraiserPage() {
           </p>
         </section>
       )}
-      {profileQuery.data?.id && (
+      {profile.data?.id && (
         <section className="space-y-3">
           <h2 className="text-xl font-semibold">{t('appraiserDirectory.reviews')}</h2>
           {reviews.isPending ? (

@@ -24,6 +24,13 @@ npm run test          # Vitest (all unit & integration tests)
 npm run build         # Production Vite build
 ```
 
+## Deploy to Vercel
+
+- Import this repository as a Vite project. Vercel detects `npm run build` and `dist` automatically.
+- Set `VITE_API_BASE_URL` in the Vercel project's Production (and Preview, if needed) environment variables to the HTTPS backend origin, for example `https://api.example.com`. The build intentionally fails when this value is missing or is not an HTTPS origin.
+- `vercel.json` rewrites app routes to `index.html`, so direct links and refreshes on nested React Router routes work.
+- For separate frontend/backend origins, configure the backend CORS policy to allow the deployed frontend origin, credentials, and the `X-Moldy-Auth` header.
+
 ## Implemented Feature Modules (`src/features/`)
 
 `analytics`, `appraiser`, `auth`, `cart`, `chat`, `checkout`, `disputes`, `marketplace`, `notifications`, `offers`, `orders`, `payments`, `pricing`, `products`, `profile`, `reviews`, `stores`, `system`, `vouchers`, `wallet`, `wishlist`.

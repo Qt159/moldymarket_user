@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 
@@ -34,6 +34,7 @@ export function SellerAppraisalRequestPage() {
   const legacyRequestId = usesApplications ? requestId : undefined
   const applications = useRequestApplications(userId, legacyRequestId, applicationPage)
   const invitations = useRequestInvitations(userId, legacyRequestId, invitationPage)
+  const assignments = useSellerAssignments(userId)
   const experts = useQuery({
     queryKey: ['sellerAppraisals', userId, 'activeAppraisers', 1],
     queryFn: ({ signal }) => getActiveAppraisers({ page: 1, size: 100, signal }),
