@@ -87,8 +87,8 @@ export function AppraiserOpportunitiesPage() {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const proposedFee = Number(form.get('proposedFee'))
-    if (!Number.isSafeInteger(proposedFee) || proposedFee <= 0) {
-      setActionError('appraiser.validation.proposedFeeInteger')
+    if (!Number.isFinite(proposedFee) || proposedFee <= 0) {
+      setActionError('appraiser.validation.proposedFee')
       return
     }
     setActionError('')

@@ -11,16 +11,16 @@ const validApplication = {
 }
 
 describe('applicationSchema proposed fee', () => {
-  test.each(['0', '-1', '100.5', '9007199254740992'])(
-    'rejects invalid integer VND fee %s',
-    (proposedFee) => {
-      expect(applicationSchema.safeParse({ ...validApplication, proposedFee }).success).toBe(false)
-    },
-  )
+  test.each(['0', '-1', 'NaN', 'Infinity'])('rejects invalid fee %s', (proposedFee) => {
+    expect(applicationSchema.safeParse({ ...validApplication, proposedFee }).success).toBe(false)
+  })
 
-  test('accepts a positive whole VND fee without changing it', () => {
+  test('accepts a positive fee including decimal values from the backend contract', () => {
     const result = applicationSchema.safeParse(validApplication)
     expect(result.success).toBe(true)
     if (result.success) expect(result.data.proposedFee).toBe(100000)
+    expect(applicationSchema.safeParse({ ...validApplication, proposedFee: '100.5' }).success).toBe(
+      true,
+    )
   })
 })

@@ -52,8 +52,12 @@ export async function getRequestApplications({ requestId, page = 1, size = 20, s
 
 /** @param {{ requestId: string, payload: object }} options */
 export async function createAppraisalInvitation({ requestId, payload }) {
+  if (!Number.isFinite(payload?.proposedFee) || payload.proposedFee <= 0) {
+    throw new TypeError('proposedFee must be a positive number')
+  }
   const invitation = {
     appraiserId: payload.appraiserId,
+    proposedFee: payload.proposedFee,
     message: payload.message,
     deadline: payload.deadline,
   }
@@ -145,8 +149,8 @@ export async function getAssignmentReview({ assignmentId, signal }) {
 
 /** @param {{ requestId: string, payload: object }} options */
 export async function applyToAppraisalRequest({ requestId, payload }) {
-  if (!Number.isSafeInteger(payload?.proposedFee) || payload.proposedFee <= 0) {
-    throw new TypeError('proposedFee must be a positive safe integer in VND')
+  if (!Number.isFinite(payload?.proposedFee) || payload.proposedFee <= 0) {
+    throw new TypeError('proposedFee must be a positive number')
   }
   const response = await apiClient.post(
     `/api/v1/appraisal-requests/${encodeURIComponent(requestId)}/applications`,
@@ -201,8 +205,8 @@ export async function getAppraisalInvitation({ invitationId, signal }) {
 
 /** @param {{ invitationId: string }} options */
 export async function proposeAppraisalInvitationFee({ invitationId, proposedFee }) {
-  if (!Number.isSafeInteger(proposedFee) || proposedFee <= 0) {
-    throw new TypeError('proposedFee must be a positive safe integer in VND')
+  if (!Number.isFinite(proposedFee) || proposedFee <= 0) {
+    throw new TypeError('proposedFee must be a positive number')
   }
   const response = await apiClient.patch(
     `/api/v1/appraisal-invitations/${encodeURIComponent(invitationId)}/propose-fee`,

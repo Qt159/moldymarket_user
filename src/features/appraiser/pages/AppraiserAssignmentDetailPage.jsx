@@ -47,7 +47,7 @@ import {
 } from '@/features/appraiser/utils/appraisalLifecycle'
 import {
   appendEvidenceCaptions,
-  CHECKLIST_ITEMS,
+  CHECKLIST_GROUPS,
   CHECKLIST_RATINGS,
   createDefaultChecklist,
   extractEvidenceCaptions,
@@ -62,6 +62,73 @@ import { cn } from '@/lib/utils'
 import { uploadMediaFile } from '@/services/files/fileUploadService'
 
 const MOBILE_STEPS = ['pricing', 'condition', 'evidence']
+const DETAIL_FIELDS = [
+  'physicalCondition',
+  'scratchesDamage',
+  'wearLevel',
+  'missingComponents',
+  'availableAccessories',
+  'missingAccessories',
+  'accessoryNotes',
+  'valuationRemarks',
+  'recommendations',
+  'additionalRemarks',
+]
+const DETAIL_FIELD_GROUPS = [
+  { key: 'physical', fields: DETAIL_FIELDS.slice(0, 4) },
+  { key: 'accessories', fields: DETAIL_FIELDS.slice(4, 7) },
+  { key: 'valuation', fields: DETAIL_FIELDS.slice(7, 8) },
+  { key: 'final', fields: DETAIL_FIELDS.slice(8) },
+]
+
+function ChecklistRatingField({ itemKey, current, setChecklist, t }) {
+  return (
+    <div className="appraisal-checklist-item space-y-2">
+      <span className="block text-xs font-semibold text-foreground">
+        {t(`appraiser.checklist.items.${itemKey}`)}
+      </span>
+      <div className="flex flex-wrap gap-1.5">
+        {CHECKLIST_RATINGS.map((ratingKey) => {
+          const active = current.rating === ratingKey
+          return (
+            <button
+              key={ratingKey}
+              type="button"
+              aria-pressed={active}
+              onClick={() =>
+                setChecklist((prev) => ({
+                  ...prev,
+                  [itemKey]: { ...current, rating: ratingKey },
+                }))
+              }
+              className={cn(
+                'rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors',
+                active
+                  ? 'border-foreground bg-foreground text-background'
+                  : 'border-border bg-card text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {t(`appraiser.checklist.ratings.${ratingKey}`)}
+            </button>
+          )
+        })}
+      </div>
+      <input
+        type="text"
+        maxLength={200}
+        value={current.note}
+        placeholder={t('appraiser.checklist.notePlaceholder')}
+        onChange={(event) =>
+          setChecklist((prev) => ({
+            ...prev,
+            [itemKey]: { ...current, note: event.target.value },
+          }))
+        }
+        className="min-h-8 w-full rounded-md border border-input bg-background px-2.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      />
+    </div>
+  )
+}
 
 function readDraft(assignmentId) {
   if (!assignmentId || typeof sessionStorage === 'undefined') return null
@@ -118,6 +185,7 @@ export function AppraiserAssignmentDetailPage() {
     Array.isArray(initialDraft?.rationales) ? initialDraft.rationales : [],
   )
   const [extraNotes, setExtraNotes] = useState(() => initialDraft?.extraNotes || '')
+  const [details, setDetails] = useState(() => initialDraft?.details || {})
   const [outlierConfirmed, setOutlierConfirmed] = useState(false)
   const [outlierError, setOutlierError] = useState(false)
   const [showPreview, setShowPreview] = useState(false)
@@ -166,7 +234,13 @@ export function AppraiserAssignmentDetailPage() {
   useEffect(() => {
     if (submitMutation.isSuccess) return undefined
     const timer = setTimeout(() => {
-      if (!descriptionValue && !assessedDisplay && !extraNotes) return
+      if (
+        !descriptionValue &&
+        !assessedDisplay &&
+        !extraNotes &&
+        !Object.values(details).some(Boolean)
+      )
+        return
       writeDraft(assignmentId, {
         outcome,
         assessedDisplay,
@@ -174,6 +248,7 @@ export function AppraiserAssignmentDetailPage() {
         checklist,
         rationales,
         extraNotes,
+        details,
       })
       setDraftSavedAt(
         new Intl.DateTimeFormat(i18n.resolvedLanguage || 'vi', {
@@ -192,6 +267,7 @@ export function AppraiserAssignmentDetailPage() {
     checklist,
     rationales,
     extraNotes,
+    details,
     submitMutation.isSuccess,
     i18n.resolvedLanguage,
   ])
@@ -201,6 +277,7 @@ export function AppraiserAssignmentDetailPage() {
       assessedDisplay ||
       descriptionValue ||
       extraNotes ||
+      Object.values(details).some(Boolean) ||
       evidenceItems.length) &&
     !submitMutation.isSuccess,
   )
@@ -319,7 +396,18 @@ export function AppraiserAssignmentDetailPage() {
             captions.push(item.caption || '')
           }
 
-          const finalDescription = appendEvidenceCaptions(values.description, captions)
+          const detailLines = DETAIL_FIELDS.flatMap((key) =>
+            details[key]?.trim()
+              ? [`${t(`appraiser.checklist.detailLabels.${key}`)}: ${details[key].trim()}`]
+              : [],
+          )
+          const reportDescription = [values.description.trim(), ...detailLines].join('\n\n')
+          const finalDescription = appendEvidenceCaptions(reportDescription, captions)
+          if (finalDescription.length > 5000) {
+            throw Object.assign(new Error('Report description is too long'), {
+              code: 'APPRAISAL_DESCRIPTION_TOO_LONG',
+            })
+          }
           const payload = {
             description: finalDescription,
             conditionAssessment: values.conditionAssessment,
@@ -331,6 +419,7 @@ export function AppraiserAssignmentDetailPage() {
           await submitMutation.mutateAsync(payload)
           clearDraft(assignmentId)
           setEvidenceItems([])
+          setDetails({})
           setConfirmedFiles({})
           setShowPreview(false)
           reset({
@@ -892,56 +981,25 @@ export function AppraiserAssignmentDetailPage() {
                 </p>
               </div>
 
-              <div className="appraisal-checklist-grid">
-                {CHECKLIST_ITEMS.map((itemKey) => {
-                  const current = checklist[itemKey] ?? { rating: 'GOOD', note: '' }
-                  return (
-                    <div key={itemKey} className="appraisal-checklist-item space-y-2">
-                      <span className="block text-xs font-semibold text-foreground">
-                        {t(`appraiser.checklist.items.${itemKey}`)}
-                      </span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {CHECKLIST_RATINGS.map((ratingKey) => {
-                          const active = current.rating === ratingKey
-                          return (
-                            <button
-                              key={ratingKey}
-                              type="button"
-                              aria-pressed={active}
-                              onClick={() =>
-                                setChecklist((prev) => ({
-                                  ...prev,
-                                  [itemKey]: { ...current, rating: ratingKey },
-                                }))
-                              }
-                              className={cn(
-                                'rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors',
-                                active
-                                  ? 'border-foreground bg-foreground text-background'
-                                  : 'border-border bg-card text-muted-foreground hover:text-foreground',
-                              )}
-                            >
-                              {t(`appraiser.checklist.ratings.${ratingKey}`)}
-                            </button>
-                          )
-                        })}
-                      </div>
-                      <input
-                        type="text"
-                        maxLength={200}
-                        value={current.note}
-                        placeholder={t('appraiser.checklist.notePlaceholder')}
-                        onChange={(event) =>
-                          setChecklist((prev) => ({
-                            ...prev,
-                            [itemKey]: { ...current, note: event.target.value },
-                          }))
-                        }
-                        className="min-h-8 w-full rounded-md border border-input bg-background px-2.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      />
+              <div className="space-y-5">
+                {CHECKLIST_GROUPS.map((group) => (
+                  <section key={group.key} className="space-y-3">
+                    <h4 className="text-sm font-semibold text-foreground">
+                      {t(`appraiser.checklistGroups.${group.key}`)}
+                    </h4>
+                    <div className="appraisal-checklist-grid">
+                      {group.items.map((itemKey) => (
+                        <ChecklistRatingField
+                          key={itemKey}
+                          itemKey={itemKey}
+                          current={checklist[itemKey] ?? { rating: 'GOOD', note: '' }}
+                          setChecklist={setChecklist}
+                          t={t}
+                        />
+                      ))}
                     </div>
-                  )
-                })}
+                  </section>
+                ))}
               </div>
 
               <div className="space-y-2">
@@ -974,6 +1032,35 @@ export function AppraiserAssignmentDetailPage() {
                       </button>
                     )
                   })}
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {DETAIL_FIELD_GROUPS.map((group) => (
+                    <section key={group.key} className="space-y-3">
+                      <h4 className="text-sm font-semibold text-foreground">
+                        {t(`appraiser.checklistGroups.${group.key}`)}
+                      </h4>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {group.fields.map((key) => (
+                          <label key={key} className="grid gap-1.5 text-sm font-medium">
+                            <span>{t(`appraiser.checklist.detailLabels.${key}`)}</span>
+                            <textarea
+                              rows={2}
+                              maxLength={600}
+                              value={details[key] || ''}
+                              onChange={(event) =>
+                                setDetails((current) => ({
+                                  ...current,
+                                  [key]: event.target.value,
+                                }))
+                              }
+                              placeholder={t(`appraiser.checklist.detailPlaceholders.${key}`)}
+                              className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            />
+                          </label>
+                        ))}
+                      </div>
+                    </section>
+                  ))}
                 </div>
               </div>
 
@@ -1043,6 +1130,20 @@ export function AppraiserAssignmentDetailPage() {
                     <p className="text-sm leading-6 whitespace-pre-wrap text-foreground">
                       {descriptionValue}
                     </p>
+                  )}
+                  {DETAIL_FIELDS.some((key) => details[key]?.trim()) && (
+                    <dl className="grid gap-3 sm:grid-cols-2">
+                      {DETAIL_FIELDS.filter((key) => details[key]?.trim()).map((key) => (
+                        <div key={key} className="rounded-lg border border-border bg-card p-3">
+                          <dt className="text-xs font-semibold text-muted-foreground">
+                            {t(`appraiser.checklist.detailLabels.${key}`)}
+                          </dt>
+                          <dd className="mt-1 text-sm leading-6 whitespace-pre-wrap text-foreground">
+                            {details[key]}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
                   )}
                   <StructuredAssessmentView conditionAssessment={serializedCondition} />
                 </section>

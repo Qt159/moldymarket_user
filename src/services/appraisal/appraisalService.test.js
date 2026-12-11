@@ -97,21 +97,22 @@ describe('appraisal API service', () => {
     )
   })
 
-  test('creates an invitation with only the backend-supported fields', async () => {
+  test('creates an invitation with the supported recipient, fee and message fields', async () => {
     apiClient.post.mockResolvedValue(envelope({ id: 'invitation-1', status: 'PENDING' }))
     await createAppraisalInvitation({
       requestId: 'request-1',
       payload: {
-        appraiserId: 'profile-1',
+        appraiserId: 'user-1',
+        proposedFee: 9000,
         message: 'Please appraise this item.',
         deadline: '2027-01-02T00:00:00Z',
-        proposedFee: 9000,
       },
     })
     expect(apiClient.post).toHaveBeenCalledWith(
       '/api/v1/appraisal-requests/request-1/invitations',
       {
-        appraiserId: 'profile-1',
+        appraiserId: 'user-1',
+        proposedFee: 9000,
         message: 'Please appraise this item.',
         deadline: '2027-01-02T00:00:00Z',
       },
@@ -128,22 +129,34 @@ describe('appraisal API service', () => {
     expect(apiClient.post).not.toHaveBeenCalled()
   })
 
-  test.each([0, -1, 12.5, Number.MAX_SAFE_INTEGER + 1])(
+  test.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])(
     'rejects invalid proposed fees before sending an application: %s',
     async (proposedFee) => {
       await expect(
         applyToAppraisalRequest({ requestId: 'request-1', payload: { proposedFee } }),
-      ).rejects.toThrow('proposedFee must be a positive safe integer in VND')
+      ).rejects.toThrow('proposedFee must be a positive number')
       expect(apiClient.post).not.toHaveBeenCalled()
     },
   )
 
-  test.each([0, -1, 12.5, Number.MAX_SAFE_INTEGER + 1])(
+  test('accepts the positive decimal proposed fee allowed by the contract', async () => {
+    apiClient.post.mockResolvedValue(envelope({ id: 'application-1' }))
+    await applyToAppraisalRequest({
+      requestId: 'request-1',
+      payload: { proposedFee: 12.5 },
+    })
+    expect(apiClient.post).toHaveBeenCalledWith(
+      '/api/v1/appraisal-requests/request-1/applications',
+      { proposedFee: 12.5 },
+    )
+  })
+
+  test.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])(
     'rejects invalid proposed fees before sending a fee proposal: %s',
     async (proposedFee) => {
       await expect(
         proposeAppraisalInvitationFee({ invitationId: 'invite-1', proposedFee }),
-      ).rejects.toThrow('proposedFee must be a positive safe integer in VND')
+      ).rejects.toThrow('proposedFee must be a positive number')
       expect(apiClient.patch).not.toHaveBeenCalled()
     },
   )

@@ -117,9 +117,15 @@ export function CheckoutPaymentPage() {
           {Number(checkout.discountAmount) > 0 && (
             <p className="flex flex-wrap justify-between gap-3 text-sm text-primary">
               <span>
-                {checkout.voucherCode
-                  ? t('checkout.voucher.discountLabel', { code: checkout.voucherCode })
-                  : t('checkoutPayment.discount')}
+                {checkout.platformVoucher?.code || checkout.storeVoucher?.code
+                  ? t('checkout.voucher.serverBreakdownLabel', {
+                      codes: [checkout.platformVoucher?.code, checkout.storeVoucher?.code]
+                        .filter(Boolean)
+                        .join(', '),
+                    })
+                  : checkout.voucherCode
+                    ? t('checkout.voucher.discountLabel', { code: checkout.voucherCode })
+                    : t('checkoutPayment.discount')}
               </span>
               <span>
                 -<ProductPrice value={checkout.discountAmount} maximumFractionDigits={0} />

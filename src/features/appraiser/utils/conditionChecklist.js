@@ -9,6 +9,16 @@ export const CHECKLIST_ITEMS = [
   'accessories',
   'warranty',
   'serial',
+  'connectivity',
+  'controls',
+  'otherFunctions',
+]
+
+export const CHECKLIST_GROUPS = [
+  { key: 'physical', items: ['exterior'] },
+  { key: 'functional', items: ['screen', 'battery', 'connectivity', 'controls', 'otherFunctions'] },
+  { key: 'accessories', items: ['accessories'] },
+  { key: 'additional', items: ['camera', 'functions', 'warranty', 'serial'] },
 ]
 
 export const CHECKLIST_RATINGS = ['GOOD', 'FAIR', 'ISSUE', 'NA']

@@ -79,6 +79,7 @@ export function SellerAppraisalRequestPage() {
         requestId,
         payload: {
           appraiserId: data.get('appraiserId'),
+          proposedFee: Number(data.get('proposedFee')),
           message: String(data.get('message')).trim(),
           deadline: deadline.toISOString(),
         },
@@ -209,6 +210,17 @@ export function SellerAppraisalRequestPage() {
                 {t('sellerAppraisals.invitationUnavailableWithoutUserId')}
               </span>
             )}
+          </label>
+          <label className="grid gap-2 text-sm">
+            {t('sellerAppraisals.proposedFee')}
+            <input
+              required
+              name="proposedFee"
+              type="number"
+              min="0.01"
+              step="any"
+              className="min-h-11 rounded-lg border border-input bg-background px-3"
+            />
           </label>
           <label className="grid gap-2 text-sm">
             {t('sellerAppraisals.invitationDeadline')}

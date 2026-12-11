@@ -28,9 +28,8 @@ export const applicationSchema = z.object({
     .max(5000, 'appraiser.validation.experienceMax'),
   proposedFee: z.coerce
     .number()
-    .int('appraiser.validation.proposedFeeInteger')
-    .positive('appraiser.validation.proposedFee')
-    .max(Number.MAX_SAFE_INTEGER, 'appraiser.validation.proposedFeeInteger'),
+    .finite('appraiser.validation.proposedFee')
+    .positive('appraiser.validation.proposedFee'),
   estimatedCompletionHours: z.coerce
     .number()
     .int('appraiser.validation.hoursInteger')

@@ -94,3 +94,22 @@ export function estimateVoucherDiscount(voucher, items) {
   discount = Math.max(0, Math.min(discount, Math.floor(eligibleTotal)))
   return { applicable: true, reason: null, discount }
 }
+
+/** @param {Array<object>} vouchers @param {Array<{ price: number, storeId?: string|null }>} items */
+export function estimateVoucherDiscounts(vouchers, items) {
+  const storeVoucher = vouchers.find((voucher) => voucher.issuer === 'STORE')
+  const platformVoucher = vouchers.find((voucher) => voucher.issuer === 'PLATFORM')
+  const storeEstimate = storeVoucher ? estimateVoucherDiscount(storeVoucher, items) : null
+  const total = items.reduce((sum, item) => sum + Number(item.price || 0), 0)
+  const remaining = Math.max(0, total - (storeEstimate?.discount ?? 0))
+  const platformEstimate = platformVoucher
+    ? estimateVoucherDiscount(platformVoucher, [{ price: remaining }])
+    : null
+  return {
+    discount:
+      (storeEstimate?.applicable ? storeEstimate.discount : 0) +
+      (platformEstimate?.applicable ? platformEstimate.discount : 0),
+    store: storeEstimate,
+    platform: platformEstimate,
+  }
+}

@@ -18,7 +18,7 @@ export function PublicAppraiserPage() {
   const [page, setPage] = useState(1)
   const profile = useQuery({
     queryKey: ['publicAppraiser', appraiserId],
-    queryFn: ({ signal }) => getPublicAppraiserProfile({ appraiserId, signal }),
+    queryFn: ({ signal }) => getPublicAppraiserProfile({ appraiserProfileId: appraiserId, signal }),
     enabled: Boolean(appraiserId),
     retry: false,
   })
@@ -72,7 +72,11 @@ export function PublicAppraiserPage() {
       {profile.data?.id && (
         <section className="space-y-3">
           <h2 className="text-xl font-semibold">{t('appraiserDirectory.reviews')}</h2>
-          {reviews.isPending ? (
+          {!appraiserUserId ? (
+            <p className="text-sm text-muted-foreground">
+              {t('appraiserDirectory.reviewsUnavailableWithoutUserId')}
+            </p>
+          ) : reviews.isPending ? (
             <p role="status">{t('appraiserDirectory.loading')}</p>
           ) : reviews.isError ? (
             <ErrorState

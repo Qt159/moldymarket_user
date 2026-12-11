@@ -29,6 +29,10 @@ import {
   toSafeHttpUrl,
 } from '@/features/appraiser/utils/appraisalLifecycle'
 import { formatLocalDate, formatVnd } from '@/features/appraiser/utils/formatters'
+
+function isDeadlineInPast(timestamp) {
+  return timestamp <= Date.now()
+}
 import { useSession } from '@/features/auth/hooks/useSession'
 import { cn } from '@/lib/utils'
 import { getProductMediaUrls } from '@/features/products/utils/productMedia'
@@ -92,9 +96,7 @@ export function SellerAppraisalsPage() {
     const parsedPrice = parseVndInput(expectedPriceDisplay)
     const deadline = new Date(String(data.get('deadline')))
 
-    if (
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(listingId)
-    ) {
+    if (!eligibleProducts.some((product) => product.id === listingId)) {
       setError(t('sellerAppraisals.listingIdError'))
       return
     }
@@ -102,7 +104,7 @@ export function SellerAppraisalsPage() {
       setError(t('appraiser.validation.assessedValueMin'))
       return
     }
-    if (!Number.isFinite(deadline.getTime()) || deadline.getTime() <= Date.now()) {
+    if (!Number.isFinite(deadline.getTime()) || isDeadlineInPast(deadline.getTime())) {
       setError(t('sellerAppraisals.deadlineError'))
       return
     }
@@ -436,43 +438,55 @@ export function SellerAppraisalsPage() {
           )}
 
           <form onSubmit={submitExistingRequest} className="grid gap-4 sm:grid-cols-2">
-            {eligibleProducts.length > 0 && (
-              <label className="grid gap-1.5 text-sm sm:col-span-2">
-                <span className="font-medium text-foreground">
-                  {t('sellerAppraisals.selectMyProduct')}
-                </span>
-                <select
-                  value={selectedListingId}
-                  onChange={(event) => {
-                    const chosen = eligibleProducts.find((item) => item.id === event.target.value)
-                    setSelectedListingId(event.target.value)
-                    if (chosen?.price && !expectedPriceDisplay) {
-                      setExpectedPriceDisplay(formatVndInput(String(Math.round(chosen.price))))
-                    }
-                  }}
-                  className="min-h-11 rounded-lg border border-input bg-background px-3 text-sm"
-                >
-                  <option value="">{t('sellerAppraisals.selectMyProductPlaceholder')}</option>
-                  {eligibleProducts.map((product) => (
-                    <option key={product.id} value={product.id}>
-                      {product.title} · {formatVnd(product.price, i18n.language)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-
             <label className="grid gap-1.5 text-sm">
-              <span className="font-medium text-foreground">{t('sellerAppraisals.listingId')}</span>
-              <input
+              <span className="font-medium text-foreground">
+                {t('sellerAppraisals.selectMyProduct')}
+              </span>
+              <select
                 name="listingId"
                 required
-                type="text"
                 value={selectedListingId}
-                onChange={(event) => setSelectedListingId(event.target.value)}
-                placeholder="UUID..."
-                className="min-h-11 rounded-lg border border-input bg-background px-3 font-mono text-xs"
-              />
+                disabled={
+                  myProductsQuery.isPending || myProductsQuery.isError || !eligibleProducts.length
+                }
+                aria-describedby="appraisal-product-list-state"
+                onChange={(event) => {
+                  const chosen = eligibleProducts.find((item) => item.id === event.target.value)
+                  setSelectedListingId(event.target.value)
+                  if (chosen?.price && !expectedPriceDisplay) {
+                    setExpectedPriceDisplay(formatVndInput(String(Math.round(chosen.price))))
+                  }
+                }}
+                className="min-h-11 rounded-lg border border-input bg-background px-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <option value="">{t('sellerAppraisals.selectMyProductPlaceholder')}</option>
+                {eligibleProducts.map((product) => (
+                  <option key={product.id} value={product.id}>
+                    {product.title} · {formatVnd(product.price, i18n.language)}
+                  </option>
+                ))}
+              </select>
+              <span id="appraisal-product-list-state" className="text-xs text-muted-foreground">
+                {myProductsQuery.isPending
+                  ? t('sellerAppraisals.productsLoading')
+                  : myProductsQuery.isError
+                    ? t('sellerAppraisals.productsError')
+                    : eligibleProducts.length === 0
+                      ? t('sellerAppraisals.noEligibleProducts')
+                      : t('sellerAppraisals.existingListingHint')}
+              </span>
+              {myProductsQuery.isError && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="justify-self-start"
+                  disabled={myProductsQuery.isFetching}
+                  onClick={() => void myProductsQuery.refetch()}
+                >
+                  {t('actions.retry')}
+                </Button>
+              )}
             </label>
 
             <label className="grid gap-1.5 text-sm">
@@ -522,7 +536,16 @@ export function SellerAppraisalsPage() {
             </label>
 
             <div className="flex flex-wrap gap-2 sm:col-span-2">
-              <Button disabled={create.isPending} className="min-h-11">
+              <Button
+                disabled={
+                  create.isPending ||
+                  myProductsQuery.isPending ||
+                  myProductsQuery.isError ||
+                  eligibleProducts.length === 0 ||
+                  !selectedListingId
+                }
+                className="min-h-11"
+              >
                 {create.isPending ? t('sellerAppraisals.saving') : t('sellerAppraisals.create')}
               </Button>
               <Button

@@ -2,7 +2,7 @@ import { AlertCircle, CheckCircle2, Info, MinusCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import {
-  CHECKLIST_ITEMS,
+  CHECKLIST_GROUPS,
   parseStructuredAssessment,
 } from '@/features/appraiser/utils/conditionChecklist'
 import { cn } from '@/lib/utils'
@@ -41,32 +41,44 @@ export function StructuredAssessmentView({ conditionAssessment }) {
         <h3 className="text-sm font-semibold text-foreground">
           {t('appraiser.assignmentDetail.conditionAssessment')}
         </h3>
-        <div className="appraisal-checklist-grid mt-2">
-          {CHECKLIST_ITEMS.map((key) => {
-            const entry = parsed.checklist[key] ?? { rating: 'GOOD', note: '' }
-            const meta = ratingStyles[entry.rating] ?? ratingStyles.GOOD
-            const Icon = meta.icon
-            return (
-              <div key={key} className="appraisal-checklist-item">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-muted-foreground">
-                    {t(`appraiser.checklist.items.${key}`)}
-                  </span>
-                  <span
-                    className={cn('inline-flex items-center gap-1 text-xs font-semibold', meta.cls)}
-                  >
-                    <Icon aria-hidden="true" className="size-3.5" />
-                    {t(`appraiser.checklist.ratings.${entry.rating}`)}
-                  </span>
-                </div>
-                {entry.note && (
-                  <p className="mt-1.5 text-xs leading-5 break-words text-foreground">
-                    {entry.note}
-                  </p>
-                )}
+        <div className="mt-2 space-y-4">
+          {CHECKLIST_GROUPS.map((group) => (
+            <section key={group.key} className="space-y-2">
+              <h4 className="text-xs font-semibold text-muted-foreground">
+                {t(`appraiser.checklistGroups.${group.key}`)}
+              </h4>
+              <div className="appraisal-checklist-grid">
+                {group.items.map((key) => {
+                  const entry = parsed.checklist[key] ?? { rating: 'GOOD', note: '' }
+                  const meta = ratingStyles[entry.rating] ?? ratingStyles.GOOD
+                  const Icon = meta.icon
+                  return (
+                    <div key={key} className="appraisal-checklist-item">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-muted-foreground">
+                          {t(`appraiser.checklist.items.${key}`)}
+                        </span>
+                        <span
+                          className={cn(
+                            'inline-flex items-center gap-1 text-xs font-semibold',
+                            meta.cls,
+                          )}
+                        >
+                          <Icon aria-hidden="true" className="size-3.5" />
+                          {t(`appraiser.checklist.ratings.${entry.rating}`)}
+                        </span>
+                      </div>
+                      {entry.note && (
+                        <p className="mt-1.5 text-xs leading-5 break-words text-foreground">
+                          {entry.note}
+                        </p>
+                      )}
+                    </div>
+                  )
+                })}
               </div>
-            )
-          })}
+            </section>
+          ))}
         </div>
       </div>
 

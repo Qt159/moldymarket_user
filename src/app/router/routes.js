@@ -82,6 +82,14 @@ export const routes = [
                       }),
                     },
                     {
+                      path: 'inspection-form',
+                      lazy: async () => ({
+                        Component: (
+                          await import('@/features/appraiser/pages/AppraisalInspectionPreviewPage')
+                        ).AppraisalInspectionPreviewPage,
+                      }),
+                    },
+                    {
                       path: 'commissions',
                       lazy: async () => ({
                         Component: (

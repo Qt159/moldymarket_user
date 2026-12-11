@@ -118,9 +118,13 @@ beforeEach(async () => {
   setAccessToken('checkout-token')
   vi.mocked(getMe).mockReset().mockResolvedValue(profile)
   vi.mocked(getCart).mockReset().mockResolvedValue(cart)
-  vi.mocked(getProductById)
-    .mockReset()
-    .mockResolvedValue({ id: 'product-1', title: 'Cart book', status: 'ACTIVE', price: 120000 })
+  vi.mocked(getProductById).mockReset().mockResolvedValue({
+    id: 'product-1',
+    title: 'Cart book',
+    status: 'ACTIVE',
+    price: 120000,
+    storeId: 'store-1',
+  })
   vi.mocked(getMyOrders).mockReset().mockResolvedValue([order])
   vi.mocked(createCheckout).mockReset().mockResolvedValue(cod())
   vi.mocked(getCheckout).mockReset().mockResolvedValue(cod())
@@ -351,7 +355,7 @@ test('an unpaid buyer order exposes a recovery link to the existing checkout', a
   await screen.findByRole('heading', { name: 'Đã tạo đơn COD' })
   expect(createCheckout).not.toHaveBeenCalled()
 })
-test('applies a valid voucher code, previews estimated discount, and sends voucherCode on checkout', async () => {
+test('applies a valid voucher code, previews the estimate, and sends the issuer-specific field', async () => {
   vi.mocked(checkVoucher).mockResolvedValue({
     code: 'SAVE10',
     discountType: 'PERCENT',
@@ -366,7 +370,7 @@ test('applies a valid voucher code, previews estimated discount, and sends vouch
   await fill(user)
   await user.type(screen.getByLabelText('Mã giảm giá (tùy chọn)'), 'save10')
   await user.click(screen.getByRole('button', { name: 'Áp dụng' }))
-  await screen.findByText('Đã áp dụng mã SAVE10.')
+  await screen.findByText(/Mã đã chọn: SAVE10/)
   expect(screen.getByText(/108\.000/)).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Đặt hàng' }))
   await screen.findByRole('heading', { name: 'Đã tạo đơn COD' }, { timeout: 4000 })
@@ -377,8 +381,41 @@ test('applies a valid voucher code, previews estimated discount, and sends vouch
     shippingAddress: 'Delivery address',
     method: 'COD',
     note: '',
-    voucherCode: 'SAVE10',
+    platformVoucherCode: 'SAVE10',
   })
+})
+test('combines one store and one platform voucher in the checkout payload', async () => {
+  vi.mocked(checkVoucher)
+    .mockResolvedValueOnce({
+      code: 'STORE10',
+      discountType: 'PERCENT',
+      discountValue: 10,
+      valid: true,
+      issuer: 'STORE',
+      storeId: 'store-1',
+    })
+    .mockResolvedValueOnce({
+      code: 'PLATFORM5',
+      discountType: 'PERCENT',
+      discountValue: 5,
+      valid: true,
+      issuer: 'PLATFORM',
+    })
+  const user = open('/checkout?productId=product-1')
+  await fill(user)
+  const input = screen.getByLabelText('Mã giảm giá (tùy chọn)')
+  await user.type(input, 'STORE10')
+  await user.click(screen.getByRole('button', { name: 'Áp dụng' }))
+  await screen.findByText(/Mã đã chọn: STORE10/)
+  await user.clear(input)
+  await user.type(input, 'PLATFORM5')
+  await user.click(screen.getByRole('button', { name: 'Áp dụng' }))
+  await screen.findByText(/Mã đã chọn: PLATFORM5, STORE10/)
+  await user.click(screen.getByRole('button', { name: 'Đặt hàng' }))
+  await screen.findByRole('heading', { name: 'Đã tạo đơn COD' }, { timeout: 4000 })
+  expect(createCheckout).toHaveBeenCalledWith(
+    expect.objectContaining({ platformVoucherCode: 'PLATFORM5', storeVoucherCode: 'STORE10' }),
+  )
 })
 test('delivery validation blocks POST before a complete address is entered', async () => {
   const user = open('/checkout?productId=product-1')
