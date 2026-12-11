@@ -49,7 +49,6 @@ import {
 import {
   appendEvidenceCaptions,
   CHECKLIST_GROUPS,
-  CHECKLIST_RATINGS,
   createDefaultChecklist,
   extractEvidenceCaptions,
   OUTCOME_OPTIONS,
@@ -84,58 +83,8 @@ const DETAIL_FIELD_GROUPS = [
 
 /**
  * DEPRECATED: Use ChecklistItemCompact instead.
- * Kept for backwards compatibility only.
+ * This component has been replaced by ChecklistItemCompact.
  */
-function ChecklistRatingField({ itemKey, current, setChecklist, t }) {
-  const ratingTone = {
-    GOOD: 'text-success',
-    FAIR: 'text-info',
-    ISSUE: 'text-destructive',
-    NA: 'text-muted-foreground',
-  }
-  return (
-    <div className="grid gap-2 border-t border-border/70 py-3 first:border-t-0 sm:grid-cols-[minmax(9rem,0.8fr)_9rem_minmax(12rem,1.5fr)] sm:items-center sm:gap-3 sm:py-2">
-      <label className="text-sm font-medium text-foreground" htmlFor={`check-${itemKey}`}>
-        {t(`appraiser.checklist.items.${itemKey}`)}
-      </label>
-      <select
-        id={`check-${itemKey}`}
-        value={current.rating}
-        aria-label={t(`appraiser.checklist.items.${itemKey}`)}
-        onChange={(event) =>
-          setChecklist((prev) => ({
-            ...prev,
-            [itemKey]: { ...current, rating: event.target.value },
-          }))
-        }
-        className={cn(
-          'min-h-9 rounded-lg border border-input bg-background px-2.5 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring',
-          ratingTone[current.rating],
-        )}
-      >
-        {CHECKLIST_RATINGS.map((ratingKey) => (
-          <option key={ratingKey} value={ratingKey}>
-            {t(`appraiser.checklist.ratings.${ratingKey}`)}
-          </option>
-        ))}
-      </select>
-      <input
-        type="text"
-        maxLength={200}
-        value={current.note}
-        placeholder={t('appraiser.checklist.notePlaceholder')}
-        aria-label={`${t(`appraiser.checklist.items.${itemKey}`)} · ${t('appraiser.checklist.notePlaceholder')}`}
-        onChange={(event) =>
-          setChecklist((prev) => ({
-            ...prev,
-            [itemKey]: { ...current, note: event.target.value },
-          }))
-        }
-        className="min-h-9 w-full rounded-lg border border-input bg-background px-2.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      />
-    </div>
-  )
-}
 
 function readDraft(assignmentId) {
   if (!assignmentId || typeof sessionStorage === 'undefined') return null
