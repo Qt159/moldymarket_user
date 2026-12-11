@@ -36,7 +36,7 @@ function isDeadlineInPast(timestamp) {
 import { useSession } from '@/features/auth/hooks/useSession'
 import { cn } from '@/lib/utils'
 import { getProductMediaUrls } from '@/features/products/utils/productMedia'
-import { getMyProducts } from '@/services/products/productService'
+import { getMyStoreProducts } from '@/services/products/productService'
 
 const STATUS_FILTERS = ['ALL', 'AWAITING_REVIEW', 'IN_PROGRESS', 'OPEN', 'COMPLETED', 'CANCELLED']
 
@@ -72,8 +72,8 @@ export function SellerAppraisalsPage() {
   const query = useSellerRequests(userId, page)
   const assignments = useSellerAssignments(userId, assignmentPage)
   const myProductsQuery = useQuery({
-    queryKey: ['products', 'mine-for-appraisal', userId],
-    queryFn: ({ signal }) => getMyProducts({ page: 1, size: 50, signal }),
+    queryKey: ['products', 'store-mine-for-appraisal', userId],
+    queryFn: ({ signal }) => getMyStoreProducts({ page: 1, size: 50, signal }),
     enabled: Boolean(userId && showExistingForm),
     retry: false,
   })

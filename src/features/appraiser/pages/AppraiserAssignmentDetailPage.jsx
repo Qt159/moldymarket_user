@@ -26,6 +26,7 @@ import { AppraiserPageShell } from '@/features/appraiser/components/AppraiserPag
 import { AppraiserStatusBadge } from '@/features/appraiser/components/AppraiserStatusBadge'
 import { EvidenceDropzone } from '@/features/appraiser/components/EvidenceDropzone'
 import { EvidenceGallery } from '@/features/appraiser/components/EvidenceGallery'
+import { ChecklistItemCompact } from '@/features/appraiser/components/ChecklistItemCompact'
 import { StructuredAssessmentView } from '@/features/appraiser/components/StructuredAssessmentView'
 import {
   useAppraisalAssignment,
@@ -81,50 +82,56 @@ const DETAIL_FIELD_GROUPS = [
   { key: 'final', fields: DETAIL_FIELDS.slice(8) },
 ]
 
+/**
+ * DEPRECATED: Use ChecklistItemCompact instead.
+ * Kept for backwards compatibility only.
+ */
 function ChecklistRatingField({ itemKey, current, setChecklist, t }) {
+  const ratingTone = {
+    GOOD: 'text-success',
+    FAIR: 'text-info',
+    ISSUE: 'text-destructive',
+    NA: 'text-muted-foreground',
+  }
   return (
-    <div className="appraisal-checklist-item space-y-2">
-      <span className="block text-xs font-semibold text-foreground">
+    <div className="grid gap-2 border-t border-border/70 py-3 first:border-t-0 sm:grid-cols-[minmax(9rem,0.8fr)_9rem_minmax(12rem,1.5fr)] sm:items-center sm:gap-3 sm:py-2">
+      <label className="text-sm font-medium text-foreground" htmlFor={`check-${itemKey}`}>
         {t(`appraiser.checklist.items.${itemKey}`)}
-      </span>
-      <div className="flex flex-wrap gap-1.5">
-        {CHECKLIST_RATINGS.map((ratingKey) => {
-          const active = current.rating === ratingKey
-          return (
-            <button
-              key={ratingKey}
-              type="button"
-              aria-pressed={active}
-              onClick={() =>
-                setChecklist((prev) => ({
-                  ...prev,
-                  [itemKey]: { ...current, rating: ratingKey },
-                }))
-              }
-              className={cn(
-                'rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors',
-                active
-                  ? 'border-foreground bg-foreground text-background'
-                  : 'border-border bg-card text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {t(`appraiser.checklist.ratings.${ratingKey}`)}
-            </button>
-          )
-        })}
-      </div>
+      </label>
+      <select
+        id={`check-${itemKey}`}
+        value={current.rating}
+        aria-label={t(`appraiser.checklist.items.${itemKey}`)}
+        onChange={(event) =>
+          setChecklist((prev) => ({
+            ...prev,
+            [itemKey]: { ...current, rating: event.target.value },
+          }))
+        }
+        className={cn(
+          'min-h-9 rounded-lg border border-input bg-background px-2.5 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          ratingTone[current.rating],
+        )}
+      >
+        {CHECKLIST_RATINGS.map((ratingKey) => (
+          <option key={ratingKey} value={ratingKey}>
+            {t(`appraiser.checklist.ratings.${ratingKey}`)}
+          </option>
+        ))}
+      </select>
       <input
         type="text"
         maxLength={200}
         value={current.note}
         placeholder={t('appraiser.checklist.notePlaceholder')}
+        aria-label={`${t(`appraiser.checklist.items.${itemKey}`)} · ${t('appraiser.checklist.notePlaceholder')}`}
         onChange={(event) =>
           setChecklist((prev) => ({
             ...prev,
             [itemKey]: { ...current, note: event.target.value },
           }))
         }
-        className="min-h-8 w-full rounded-md border border-input bg-background px-2.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="min-h-9 w-full rounded-lg border border-input bg-background px-2.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
     </div>
   )
@@ -747,24 +754,101 @@ export function AppraiserAssignmentDetailPage() {
             onSubmit={handleSubmit(handleValidatedSubmit)}
             className="space-y-6 rounded-xl border border-border bg-card p-5 sm:p-6"
           >
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
-              <div>
-                <h2 className="text-lg font-semibold">
-                  {t('appraiser.assignmentDetail.submitReportTitle')}
-                </h2>
-                <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  {t('appraiser.assignmentDetail.submitReportHint')}
-                </p>
+            <div className="space-y-4 border-b border-border pb-5">
+              {/* Header Row: Title and Status Info */}
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+                <div className="flex-1 min-w-0 space-y-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="text-xl font-semibold tracking-tight text-foreground">
+                      {t('appraiser.assignmentDetail.reportWorkspaceTitle')}
+                    </h2>
+                    <span className="text-xs font-mono text-muted-foreground">
+                      #{formatShortCode(assignment.id)}
+                    </span>
+                  </div>
+                  <p className="text-sm leading-5 text-foreground font-medium break-words">
+                    {listing?.title ||
+                      assignment.listingTitle ||
+                      t('appraiser.assignmentDetail.submitReportHint')}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {t('appraiser.assignmentDetail.assignmentCode', {
+                      code: formatShortCode(assignment.id),
+                    })}
+                  </p>
+                </div>
+
+                {/* Status and Draft Save Badge */}
+                <div className="flex shrink-0 flex-col gap-2 items-end sm:items-start">
+                  {draftSavedAt && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-subtle px-2.5 py-1 text-xs text-muted-foreground whitespace-nowrap">
+                      <Save aria-hidden="true" className="size-3.5" />
+                      {t('appraiser.assignmentDetail.draftSavedAt', { time: draftSavedAt })}
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-medium">
+                    <span
+                      className={cn(
+                        'inline-block size-2 rounded-full',
+                        effectiveStatus === 'IN_PROGRESS' ? 'bg-info' : 'bg-muted-foreground',
+                      )}
+                      aria-hidden="true"
+                    />
+                    {t(`appraiser.assignmentDetail.status.${effectiveStatus}`)}
+                  </span>
+                </div>
               </div>
-              {draftSavedAt && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-subtle px-2.5 py-1 text-xs text-muted-foreground">
-                  <Save aria-hidden="true" className="size-3.5" />
-                  {t('appraiser.assignmentDetail.draftSavedAt', { time: draftSavedAt })}
-                </span>
-              )}
+
+              {/* Quick Info Grid */}
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {shopExpectedPrice && (
+                  <div className="rounded-lg border border-border/50 bg-muted/30 p-2.5">
+                    <p className="text-xs text-muted-foreground">
+                      {t('appraiser.assignmentDetail.vsShopPrice')}
+                    </p>
+                    <p className="mt-1 text-sm font-semibold text-foreground tabular-nums">
+                      {formatVnd(shopExpectedPrice, i18n.language)}
+                    </p>
+                  </div>
+                )}
+                {deadline && (
+                  <div className="rounded-lg border border-border/50 bg-muted/30 p-2.5">
+                    <p className="text-xs text-muted-foreground">
+                      {t('appraiser.assignmentDetail.deadlineLabel')}
+                    </p>
+                    <p className="mt-1 text-sm font-semibold text-foreground">
+                      {countdown || formatLocalDate(deadline, i18n.language)}
+                    </p>
+                  </div>
+                )}
+                {assignment.agreedFee > 0 && (
+                  <div className="rounded-lg border border-border/50 bg-muted/30 p-2.5">
+                    <p className="text-xs text-muted-foreground">
+                      {t('appraiser.assignmentDetail.agreedFee')}
+                    </p>
+                    <p className="mt-1 text-sm font-semibold text-foreground tabular-nums">
+                      {formatVnd(assignment.agreedFee, i18n.language)}
+                    </p>
+                  </div>
+                )}
+                {assignment.startedAt && (
+                  <div className="rounded-lg border border-border/50 bg-muted/30 p-2.5">
+                    <p className="text-xs text-muted-foreground">
+                      {t('appraiser.assignmentDetail.startedAt')}
+                    </p>
+                    <p className="mt-1 text-sm font-semibold text-foreground">
+                      {formatLocalDate(assignment.startedAt, i18n.language)}
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="flex gap-1.5 overflow-x-auto sm:hidden" role="tablist">
+            <div
+              className="grid grid-cols-3 gap-2"
+              role="tablist"
+              aria-label={t('appraiser.assignmentDetail.reportStepsLabel')}
+            >
               {MOBILE_STEPS.map((stepKey, idx) => (
                 <button
                   key={stepKey}
@@ -773,13 +857,18 @@ export function AppraiserAssignmentDetailPage() {
                   aria-selected={mobileStep === stepKey}
                   onClick={() => setMobileStep(stepKey)}
                   className={cn(
-                    'min-h-9 shrink-0 rounded-full border px-3 text-xs font-medium',
+                    'min-h-11 rounded-lg border px-3 text-left text-xs font-medium transition-colors sm:px-4',
                     mobileStep === stepKey
-                      ? 'border-foreground bg-foreground text-background'
-                      : 'border-border bg-surface-subtle text-muted-foreground',
+                      ? 'border-foreground bg-surface-subtle text-foreground ring-1 ring-foreground'
+                      : 'border-border bg-card text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  {idx + 1}. {t(`appraiser.assignmentDetail.steps.${stepKey}`)}
+                  <span className="block text-[10px] uppercase tracking-wide opacity-70">
+                    {t('appraiser.assignmentDetail.stepLabel', { number: idx + 1 })}
+                  </span>
+                  <span className="mt-0.5 block text-sm">
+                    {t(`appraiser.assignmentDetail.steps.${stepKey}`)}
+                  </span>
                 </button>
               ))}
             </div>
@@ -790,7 +879,7 @@ export function AppraiserAssignmentDetailPage() {
               </p>
             )}
 
-            <div className={cn('space-y-5', mobileStep !== 'pricing' && 'hidden sm:block')}>
+            <div className={cn('space-y-5', mobileStep !== 'pricing' && 'hidden')}>
               <div className="space-y-2">
                 <p className="text-sm font-medium text-foreground">
                   {t('appraiser.assignmentDetail.outcomeLabel')}
@@ -969,118 +1058,257 @@ export function AppraiserAssignmentDetailPage() {
             <div
               className={cn(
                 'space-y-5 border-t border-border pt-5',
-                mobileStep !== 'condition' && 'hidden sm:block',
+                mobileStep !== 'condition' && 'hidden',
               )}
             >
-              <div>
-                <h3 className="text-sm font-semibold text-foreground">
-                  {t('appraiser.assignmentDetail.conditionAssessment')}
-                </h3>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {t('appraiser.checklist.helper')}
-                </p>
-              </div>
-
-              <div className="space-y-5">
-                {CHECKLIST_GROUPS.map((group) => (
-                  <section key={group.key} className="space-y-3">
-                    <h4 className="text-sm font-semibold text-foreground">
-                      {t(`appraiser.checklistGroups.${group.key}`)}
-                    </h4>
-                    <div className="appraisal-checklist-grid">
-                      {group.items.map((itemKey) => (
-                        <ChecklistRatingField
-                          key={itemKey}
-                          itemKey={itemKey}
-                          current={checklist[itemKey] ?? { rating: 'GOOD', note: '' }}
-                          setChecklist={setChecklist}
-                          t={t}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                ))}
-              </div>
-
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-muted-foreground">
-                  {t('appraiser.checklist.rationalesTitle')}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {RATIONALE_TAGS.map((tag) => {
-                    const selected = rationales.includes(tag)
-                    return (
-                      <button
-                        key={tag}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() =>
-                          setRationales((prev) =>
-                            prev.includes(tag)
-                              ? prev.filter((item) => item !== tag)
-                              : [...prev, tag],
-                          )
-                        }
-                        className={cn(
-                          'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                          selected
-                            ? 'border-foreground bg-foreground text-background'
-                            : 'border-border bg-surface-subtle text-muted-foreground hover:text-foreground',
-                        )}
-                      >
-                        {t(`appraiser.checklist.rationales.${tag}`)}
-                      </button>
-                    )
-                  })}
+              {/* Section 1: Product Condition */}
+              <section className="space-y-3">
+                <div>
+                  <h3 className="text-base font-semibold text-foreground">
+                    {t('appraiser.checklistGroups.physical')}
+                  </h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {t('appraiser.checklist.helper')}
+                  </p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  {DETAIL_FIELD_GROUPS.map((group) => (
-                    <section key={group.key} className="space-y-3">
-                      <h4 className="text-sm font-semibold text-foreground">
-                        {t(`appraiser.checklistGroups.${group.key}`)}
-                      </h4>
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        {group.fields.map((key) => (
-                          <label key={key} className="grid gap-1.5 text-sm font-medium">
-                            <span>{t(`appraiser.checklist.detailLabels.${key}`)}</span>
-                            <textarea
-                              rows={2}
-                              maxLength={600}
-                              value={details[key] || ''}
-                              onChange={(event) =>
-                                setDetails((current) => ({
-                                  ...current,
-                                  [key]: event.target.value,
-                                }))
-                              }
-                              placeholder={t(`appraiser.checklist.detailPlaceholders.${key}`)}
-                              className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            />
-                          </label>
-                        ))}
-                      </div>
-                    </section>
+                  {CHECKLIST_GROUPS[0].items.map((itemKey) => (
+                    <ChecklistItemCompact
+                      key={itemKey}
+                      itemKey={itemKey}
+                      current={checklist[itemKey] ?? { rating: 'GOOD', note: '' }}
+                      onRatingChange={(rating) =>
+                        setChecklist((prev) => ({
+                          ...prev,
+                          [itemKey]: { ...prev[itemKey], rating },
+                        }))
+                      }
+                      onNoteChange={(note) =>
+                        setChecklist((prev) => ({
+                          ...prev,
+                          [itemKey]: { ...prev[itemKey], note },
+                        }))
+                      }
+                    />
                   ))}
                 </div>
-              </div>
+                {/* Detail fields for physical condition */}
+                <div className="space-y-3 rounded-lg border border-border/50 bg-muted/20 p-3">
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    {t('appraiser.checklist.additionalAssessment')}
+                  </p>
+                  <div className="space-y-3">
+                    {DETAIL_FIELD_GROUPS[0].fields.map((key) => (
+                      <ChecklistItemCompact
+                        key={key}
+                        itemKey={key}
+                        current={{ rating: 'GOOD', note: details[key] || '' }}
+                        onRatingChange={() => {}}
+                        onNoteChange={(note) =>
+                          setDetails((prev) => ({ ...prev, [key]: note }))
+                        }
+                        showNoteOnly
+                      />
+                    ))}
+                  </div>
+                </div>
+              </section>
 
-              <label className="grid gap-1.5 text-sm font-medium">
-                <span>{t('appraiser.checklist.extraNotesLabel')}</span>
-                <textarea
-                  rows={2}
-                  maxLength={1000}
-                  value={extraNotes}
-                  onChange={(event) => setExtraNotes(event.target.value)}
-                  placeholder={t('appraiser.checklist.extraNotesPlaceholder')}
-                  className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                />
-              </label>
+              {/* Section 2: Functional Testing */}
+              <section className="space-y-3 border-t border-border pt-5">
+                <h3 className="text-base font-semibold text-foreground">
+                  {t('appraiser.checklistGroups.functional')}
+                </h3>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {CHECKLIST_GROUPS[1].items.map((itemKey) => (
+                    <ChecklistItemCompact
+                      key={itemKey}
+                      itemKey={itemKey}
+                      current={checklist[itemKey] ?? { rating: 'GOOD', note: '' }}
+                      onRatingChange={(rating) =>
+                        setChecklist((prev) => ({
+                          ...prev,
+                          [itemKey]: { ...prev[itemKey], rating },
+                        }))
+                      }
+                      onNoteChange={(note) =>
+                        setChecklist((prev) => ({
+                          ...prev,
+                          [itemKey]: { ...prev[itemKey], note },
+                        }))
+                      }
+                    />
+                  ))}
+                </div>
+              </section>
+
+              {/* Section 3: Accessories */}
+              <section className="space-y-3 border-t border-border pt-5">
+                <h3 className="text-base font-semibold text-foreground">
+                  {t('appraiser.checklistGroups.accessories')}
+                </h3>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {CHECKLIST_GROUPS[2].items.map((itemKey) => (
+                    <ChecklistItemCompact
+                      key={itemKey}
+                      itemKey={itemKey}
+                      current={checklist[itemKey] ?? { rating: 'GOOD', note: '' }}
+                      onRatingChange={(rating) =>
+                        setChecklist((prev) => ({
+                          ...prev,
+                          [itemKey]: { ...prev[itemKey], rating },
+                        }))
+                      }
+                      onNoteChange={(note) =>
+                        setChecklist((prev) => ({
+                          ...prev,
+                          [itemKey]: { ...prev[itemKey], note },
+                        }))
+                      }
+                    />
+                  ))}
+                </div>
+                {/* Accessory detail fields */}
+                <div className="space-y-3 rounded-lg border border-border/50 bg-muted/20 p-3">
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    {t('appraiser.checklist.additionalAssessment')}
+                  </p>
+                  <div className="space-y-3">
+                    {DETAIL_FIELD_GROUPS[1].fields.map((key) => (
+                      <ChecklistItemCompact
+                        key={key}
+                        itemKey={key}
+                        current={{ rating: 'GOOD', note: details[key] || '' }}
+                        onRatingChange={() => {}}
+                        onNoteChange={(note) =>
+                          setDetails((prev) => ({ ...prev, [key]: note }))
+                        }
+                        showNoteOnly
+                      />
+                    ))}
+                  </div>
+                </div>
+              </section>
+
+              {/* Section 4: Additional Checks */}
+              <section className="space-y-3 border-t border-border pt-5">
+                <h3 className="text-base font-semibold text-foreground">
+                  {t('appraiser.checklistGroups.additional')}
+                </h3>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {CHECKLIST_GROUPS[3].items.map((itemKey) => (
+                    <ChecklistItemCompact
+                      key={itemKey}
+                      itemKey={itemKey}
+                      current={checklist[itemKey] ?? { rating: 'GOOD', note: '' }}
+                      onRatingChange={(rating) =>
+                        setChecklist((prev) => ({
+                          ...prev,
+                          [itemKey]: { ...prev[itemKey], rating },
+                        }))
+                      }
+                      onNoteChange={(note) =>
+                        setChecklist((prev) => ({
+                          ...prev,
+                          [itemKey]: { ...prev[itemKey], note },
+                        }))
+                      }
+                    />
+                  ))}
+                </div>
+              </section>
+
+              {/* Section 5: Valuation Basis */}
+              <section className="space-y-3 border-t border-border pt-5">
+                <h3 className="text-base font-semibold text-foreground">
+                  {t('appraiser.checklistGroups.valuation')}
+                </h3>
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    {t('appraiser.checklist.rationalesTitle')}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {RATIONALE_TAGS.map((tag) => {
+                      const selected = rationales.includes(tag)
+                      return (
+                        <button
+                          key={tag}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() =>
+                            setRationales((prev) =>
+                              prev.includes(tag)
+                                ? prev.filter((item) => item !== tag)
+                                : [...prev, tag],
+                            )
+                          }
+                          className={cn(
+                            'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
+                            selected
+                              ? 'border-foreground bg-foreground text-background'
+                              : 'border-border bg-surface-subtle text-muted-foreground hover:text-foreground',
+                          )}
+                        >
+                          {t(`appraiser.checklist.rationales.${tag}`)}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+                {/* Valuation detail field */}
+                <div className="space-y-3">
+                  {DETAIL_FIELD_GROUPS[2].fields.map((key) => (
+                    <ChecklistItemCompact
+                      key={key}
+                      itemKey={key}
+                      current={{ rating: 'GOOD', note: details[key] || '' }}
+                      onRatingChange={() => {}}
+                      onNoteChange={(note) =>
+                        setDetails((prev) => ({ ...prev, [key]: note }))
+                      }
+                      showNoteOnly
+                    />
+                  ))}
+                </div>
+              </section>
+
+              {/* Section 6: Conclusions & Notes */}
+              <section className="space-y-3 border-t border-border pt-5">
+                <h3 className="text-base font-semibold text-foreground">
+                  {t('appraiser.checklistGroups.final')}
+                </h3>
+                <div className="space-y-3">
+                  {DETAIL_FIELD_GROUPS[3].fields.map((key) => (
+                    <ChecklistItemCompact
+                      key={key}
+                      itemKey={key}
+                      current={{ rating: 'GOOD', note: details[key] || '' }}
+                      onRatingChange={() => {}}
+                      onNoteChange={(note) =>
+                        setDetails((prev) => ({ ...prev, [key]: note }))
+                      }
+                      showNoteOnly
+                    />
+                  ))}
+                  <label className="grid gap-1.5 text-sm font-medium">
+                    <span>{t('appraiser.checklist.extraNotesLabel')}</span>
+                    <textarea
+                      rows={2}
+                      maxLength={1000}
+                      value={extraNotes}
+                      onChange={(event) => setExtraNotes(event.target.value)}
+                      placeholder={t('appraiser.checklist.extraNotesPlaceholder')}
+                      className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                  </label>
+                </div>
+              </section>
             </div>
 
             <div
               className={cn(
                 'space-y-5 border-t border-border pt-5',
-                mobileStep !== 'evidence' && 'hidden sm:block',
+                mobileStep !== 'evidence' && 'hidden',
               )}
             >
               <EvidenceDropzone
