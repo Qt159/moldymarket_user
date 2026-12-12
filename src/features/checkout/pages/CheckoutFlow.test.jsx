@@ -203,8 +203,9 @@ test('only a new paid server response shows success and refreshes server-owned c
   const user = open('/checkout/checkout-1')
   await screen.findByRole('heading', { name: 'Chờ chuyển khoản' }, { timeout: 4000 })
   await user.click(screen.getByRole('button', { name: 'Cập nhật trạng thái' }))
-  await screen.findByRole('heading', { name: 'Đã thanh toán' })
-  expect(screen.getByText('Thanh toán thành công')).toBeInTheDocument()
+  await screen.findByRole('heading', { name: 'Chuyển khoản thành công' })
+  expect(screen.getByRole('heading', { name: 'Đơn trong checkout' })).toBeInTheDocument()
+  expect(screen.getByText('Tổng tiền đã thanh toán:')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Đi tới Đơn mua của tôi' })).toHaveAttribute(
     'href',
     '/orders',
@@ -242,6 +243,17 @@ test('an expired checkout keeps the cart and shows the server terminal state', a
   expect(client.getQueryData(['cart', profile.id]).items).toEqual(cart.items)
   expect(removeCartItem).not.toHaveBeenCalled()
 })
+test('a settled COD checkout does not use the bank-transfer success page', async () => {
+  const checkout = cod()
+  vi.mocked(getCheckout).mockResolvedValue({
+    ...checkout,
+    status: 'PAID',
+    paymentResponse: { ...checkout.paymentResponse, paymentStatus: 'SUCCESSFUL' },
+  })
+  open('/checkout/checkout-1')
+  await screen.findByRole('heading', { name: 'Đã thanh toán' }, { timeout: 4000 })
+  expect(screen.queryByRole('heading', { name: 'Chuyển khoản thành công' })).not.toBeInTheDocument()
+})
 test('COD waiting for the store is not displayed as a paid order', async () => {
   open('/checkout/checkout-1')
   await screen.findByRole('heading', { name: 'Đã tạo đơn COD' }, { timeout: 4000 })
@@ -277,7 +289,7 @@ test('a refresh failure preserves order snapshots but hides a stale pending QR',
     screen.queryByRole('img', { name: 'Mã QR chuyển khoản của checkout' }),
   ).not.toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Cập nhật trạng thái' }))
-  await screen.findByRole('heading', { name: 'Đã thanh toán' })
+  await screen.findByRole('heading', { name: 'Chuyển khoản thành công' })
 })
 test('an ambiguous POST result is not retried and points to existing orders', async () => {
   vi.mocked(createCheckout).mockRejectedValue({ status: null })

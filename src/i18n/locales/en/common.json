@@ -1569,6 +1569,10 @@
     "paidBannerHint": "Your bank transfer has been received and your orders are now confirmed.",
     "goToOrders": "Go to my orders",
     "paidToast": "Payment confirmed! Your orders have been updated.",
+    "bankTransferSuccessTitle": "Bank transfer successful",
+    "bankTransferSuccessDescription": "Your bank transfer has been received and your orders are now confirmed.",
+    "bankTransferSuccessAmount": "Total paid:",
+    "continueShopping": "Continue shopping",
     "stages": {
       "bankPending": "Awaiting bank transfer",
       "codPending": "COD order created",
