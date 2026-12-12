@@ -104,7 +104,6 @@ describe('StoreOverviewPage pending orders', () => {
         storeId: 'store-1',
         page: 1,
         status: 'PENDING_CONFIRMED',
-        oldestFirst: true,
       }),
     )
 

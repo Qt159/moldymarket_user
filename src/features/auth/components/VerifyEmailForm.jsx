@@ -12,6 +12,11 @@ import { resendVerification, verifyEmail } from '@/services/auth/authService'
 const verificationSchema = z.object({
   email: loginSchema.shape.email,
   code: z.string().regex(/^[0-9]{6}$/, 'auth.verify.codeInvalid'),
+  password: z
+    .string()
+    .min(8, 'auth.register.passwordTooShort')
+    .max(100, 'auth.register.passwordTooLong')
+    .refine((value) => value.trim().length > 0, 'auth.login.passwordRequired'),
 })
 
 const errorKeys = new Map([
@@ -43,7 +48,7 @@ export function VerifyEmailForm({ initialEmail = '', codeSent = false, onVerifie
     formState: { errors },
   } = useForm({
     resolver: zodResolver(verificationSchema),
-    defaultValues: { email: initialEmail, code: '' },
+    defaultValues: { email: initialEmail, code: '', password: '' },
     mode: 'onTouched',
   })
 
@@ -132,6 +137,26 @@ export function VerifyEmailForm({ initialEmail = '', codeSent = false, onVerifie
         {errors.email && (
           <p id="verify-email-error" role="alert">
             {t(errors.email.message)}
+          </p>
+        )}
+      </div>
+
+      <div className="login-field">
+        <label htmlFor="verify-password">{t('auth.login.password')}</label>
+        <input
+          id="verify-password"
+          type="password"
+          autoComplete="new-password"
+          maxLength={100}
+          required
+          readOnly={busy}
+          aria-invalid={Boolean(errors.password)}
+          aria-describedby={errors.password ? 'verify-password-error' : undefined}
+          {...register('password')}
+        />
+        {errors.password && (
+          <p id="verify-password-error" role="alert">
+            {t(errors.password.message)}
           </p>
         )}
       </div>

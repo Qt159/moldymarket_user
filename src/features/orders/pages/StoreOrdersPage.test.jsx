@@ -15,17 +15,12 @@ vi.mock('@/services/chat/chatConnection', () => ({
 }))
 import i18n from '@/i18n'
 import { clearAccessToken, setAccessToken } from '@/lib/tokenStorage'
-import {
-  getStoreOrders,
-  getStoreOrderSummary,
-  confirmStoreOrder,
-} from '@/services/orders/storeOrderService'
+import { getStoreOrders, confirmStoreOrder } from '@/services/orders/storeOrderService'
 import { getMe } from '@/services/users/userService'
 import { getMyStore, getPublicStore, getMyStaffProfile } from '@/services/stores/storeService'
 
 vi.mock('@/services/orders/storeOrderService', () => ({
   getStoreOrders: vi.fn(),
-  getStoreOrderSummary: vi.fn(),
   confirmStoreOrder: vi.fn(),
 }))
 vi.mock('@/services/users/userService', () => ({ getMe: vi.fn() }))
@@ -102,12 +97,6 @@ beforeEach(async () => {
     .mockReset()
     .mockResolvedValue({ userId: staff.id, storeId: store.id, permissions: staff.permissions })
   vi.mocked(getStoreOrders).mockReset().mockResolvedValue(page())
-  vi.mocked(getStoreOrderSummary)
-    .mockReset()
-    .mockResolvedValue({
-      total: 2,
-      counts: { PENDING_CONFIRMED: 1, CONFIRMED: 1 },
-    })
   vi.mocked(confirmStoreOrder)
     .mockReset()
     .mockResolvedValue({ ...order, status: 'CONFIRMED' })
@@ -253,10 +242,25 @@ test('filter and pagination use URL state and changing status resets to page one
   await user.click(screen.getByRole('tab', { name: /Cần xử lý/ }))
   await waitFor(() =>
     expect(getStoreOrders).toHaveBeenLastCalledWith(
-      expect.objectContaining({ page: 1, status: 'PENDING_CONFIRMED', oldestFirst: true }),
+      expect.objectContaining({ page: 1, status: 'PENDING_CONFIRMED' }),
     ),
   )
   expect(router.state.location.search).toContain('page=1')
+})
+
+test('removes unsupported legacy search, date, and sort parameters from the store URL', async () => {
+  open(
+    '/store/orders?page=2&status=PENDING_CONFIRMED&q=book&from=2026-11-01&to=2026-11-25&sort=oldest',
+  )
+  await findConfirm()
+
+  await waitFor(() => expect(router.state.location.search).toBe('?page=2&status=PENDING_CONFIRMED'))
+  const request = vi.mocked(getStoreOrders).mock.calls.at(-1)[0]
+  expect(request).toMatchObject({ storeId: store.id, page: 2, status: 'PENDING_CONFIRMED' })
+  expect(request).not.toHaveProperty('q')
+  expect(request).not.toHaveProperty('from')
+  expect(request).not.toHaveProperty('to')
+  expect(request).not.toHaveProperty('oldestFirst')
 })
 
 test('invalid URL is reset explicitly and never submitted to the endpoint', async () => {

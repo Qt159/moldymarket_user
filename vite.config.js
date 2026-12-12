@@ -75,6 +75,7 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     server: {
+      allowedHosts: ['sb-6nlmhexoib9r.vercel.run'],
       proxy: {
         // Keep SPA /chat and /chat/:conversationId routes outside the SockJS proxy.
         '^/chat/(info|[0-9]{3}/)': {

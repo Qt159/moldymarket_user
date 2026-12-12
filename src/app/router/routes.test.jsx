@@ -1806,7 +1806,7 @@ describe('user app routing', () => {
           phone: '0901234567',
           password: ' password ',
         })
-        expect(screen.queryByLabelText('Mật khẩu')).not.toBeInTheDocument()
+        expect(screen.getByLabelText('Mật khẩu')).toHaveValue('')
         expect(screen.getByLabelText('Email')).toHaveValue('chu@example.com')
         expect(screen.getByLabelText('Mã OTP')).toHaveValue('')
         expect(
@@ -1839,7 +1839,7 @@ describe('user app routing', () => {
 
       expect(await screen.findByLabelText('Mã OTP')).toHaveValue('')
       expect(screen.getByLabelText('Email')).toHaveValue('chu@example.com')
-      expect(screen.queryByLabelText('Mật khẩu')).not.toBeInTheDocument()
+      expect(screen.getByLabelText('Mật khẩu')).toHaveValue('')
       await user.click(screen.getByRole('button', { name: 'Gửi lại mã' }))
       expect(resendVerification).toHaveBeenCalledExactlyOnceWith({ email: 'chu@example.com' })
       expect(login).not.toHaveBeenCalled()
@@ -1863,6 +1863,7 @@ describe('user app routing', () => {
     async function fillVerification(user, code = '012345') {
       await user.type(await screen.findByLabelText('Email'), ' chu@example.com ')
       await user.type(screen.getByLabelText('Mã OTP'), code)
+      await user.type(screen.getByLabelText('Mật khẩu'), 'correct horse battery')
       await user.click(screen.getByRole('button', { name: 'Xác nhận email' }))
     }
 
@@ -1875,6 +1876,7 @@ describe('user app routing', () => {
       expect(verifyEmail).toHaveBeenCalledExactlyOnceWith({
         email: 'chu@example.com',
         code: '012345',
+        password: 'correct horse battery',
       })
       expect(screen.queryByLabelText('Mã OTP')).not.toBeInTheDocument()
       expect(getAccessToken()).toBeNull()
@@ -1886,6 +1888,18 @@ describe('user app routing', () => {
       const user = renderRoute('/verify-email')
       await fillVerification(user, '12345')
       expect(await screen.findByRole('alert')).toHaveTextContent('Vui lòng nhập mã gồm 6 chữ số.')
+      expect(verifyEmail).not.toHaveBeenCalled()
+    })
+
+    test('requires a password before sending the verification request', async () => {
+      const user = renderRoute('/verify-email')
+      await user.type(await screen.findByLabelText('Email'), 'chu@example.com')
+      await user.type(screen.getByLabelText('Mã OTP'), '012345')
+      await user.click(screen.getByRole('button', { name: 'Xác nhận email' }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Mật khẩu phải có ít nhất 8 ký tự.',
+      )
       expect(verifyEmail).not.toHaveBeenCalled()
     })
 

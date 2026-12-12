@@ -66,7 +66,6 @@ function OwnerStoreOverview({ profile }) {
         storeId,
         page: 1,
         status: 'PENDING_CONFIRMED',
-        oldestFirst: true,
         signal,
       }),
     enabled: Boolean(userId && storeId && !isBlocked),
