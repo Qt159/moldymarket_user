@@ -67,13 +67,13 @@ export function ChecklistItemCompact({
     <div className="rounded-lg border border-border/60 bg-card/50 p-3 space-y-2 transition-colors hover:border-border/80 hover:bg-card">
       {/* Header: Label and Segmented Ratings */}
       <div className="flex items-start justify-between gap-2">
-        <label className="block text-sm font-medium text-foreground leading-tight pt-0.5">
-          {itemLabel}
+        <label className="block text-sm font-medium text-foreground leading-tight pt-0.5 flex-shrink min-w-0">
+          <span className="line-clamp-2">{itemLabel}</span>
         </label>
 
         {/* Segmented Control for Ratings */}
         <fieldset
-          className="inline-flex gap-1 rounded-md border border-border/50 bg-muted/30 p-0.5"
+          className="inline-flex flex-shrink-0 gap-1 rounded-md border border-border/50 bg-muted/30 p-0.5"
           aria-label={itemAriaLabel}
         >
           {CHECKLIST_RATINGS.map((ratingKey) => (

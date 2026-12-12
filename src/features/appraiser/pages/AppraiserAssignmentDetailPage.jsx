@@ -794,7 +794,7 @@ export function AppraiserAssignmentDetailPage() {
             </div>
 
             <div
-              className="grid grid-cols-6 gap-2"
+              className="grid grid-cols-3 gap-2 md:grid-cols-6 overflow-x-auto"
               role="tablist"
               aria-label={t('appraiser.assignmentDetail.reportStepsLabel')}
             >
@@ -806,16 +806,16 @@ export function AppraiserAssignmentDetailPage() {
                   aria-selected={mobileStep === stepKey}
                   onClick={() => setMobileStep(stepKey)}
                   className={cn(
-                    'min-h-11 rounded-lg border px-3 text-left text-xs font-medium transition-colors sm:px-4',
+                    'flex flex-col items-center justify-center min-h-14 rounded-lg border px-2.5 py-2 text-center text-xs font-medium transition-colors sm:px-3 md:px-4 flex-shrink-0',
                     mobileStep === stepKey
                       ? 'border-foreground bg-surface-subtle text-foreground ring-1 ring-foreground'
                       : 'border-border bg-card text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  <span className="block text-[10px] uppercase tracking-wide opacity-70">
+                  <span className="block text-[9px] uppercase tracking-wide opacity-70 mb-0.5">
                     {t('appraiser.assignmentDetail.stepLabel', { number: idx + 1 })}
                   </span>
-                  <span className="mt-0.5 block text-sm">
+                  <span className="block text-xs md:text-sm line-clamp-2">
                     {t(`appraiser.assignmentDetail.steps.${stepKey}`)}
                   </span>
                 </button>
@@ -832,10 +832,10 @@ export function AppraiserAssignmentDetailPage() {
             <div className={cn('space-y-5', mobileStep !== 'product' && 'hidden')}>
               <section className="space-y-4">
                 <div>
-                  <h3 className="text-lg font-semibold text-foreground">
+                  <h3 className="text-base md:text-lg font-semibold text-foreground leading-snug">
                     {t('appraiser.assignmentDetail.steps.product')}
                   </h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
+                  <p className="mt-1 text-xs md:text-sm text-muted-foreground">
                     Thông tin sản phẩm và giá tham chiếu
                   </p>
                 </div>
@@ -884,7 +884,7 @@ export function AppraiserAssignmentDetailPage() {
             >
               <section className="space-y-3">
                 <div>
-                  <h3 className="text-lg font-semibold text-foreground">
+                  <h3 className="text-base md:text-lg font-semibold text-foreground leading-snug">
                     {t('appraiser.checklistGroups.physical')}
                   </h3>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -934,7 +934,7 @@ export function AppraiserAssignmentDetailPage() {
 
               {/* Section 2: Functional Testing */}
               <section className="space-y-3 border-t border-border pt-5">
-                <h3 className="text-base font-semibold text-foreground">
+                <h3 className="text-base md:text-lg font-semibold text-foreground leading-snug">
                   {t('appraiser.checklistGroups.functional')}
                 </h3>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -962,7 +962,7 @@ export function AppraiserAssignmentDetailPage() {
 
               {/* Section 3: Accessories */}
               <section className="space-y-3 border-t border-border pt-5">
-                <h3 className="text-base font-semibold text-foreground">
+                <h3 className="text-base md:text-lg font-semibold text-foreground leading-snug">
                   {t('appraiser.checklistGroups.accessories')}
                 </h3>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -1008,7 +1008,7 @@ export function AppraiserAssignmentDetailPage() {
 
               {/* Section 4: Additional Checks */}
               <section className="space-y-3 border-t border-border pt-5">
-                <h3 className="text-base font-semibold text-foreground">
+                <h3 className="text-base md:text-lg font-semibold text-foreground leading-snug">
                   {t('appraiser.checklistGroups.additional')}
                 </h3>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -1044,10 +1044,10 @@ export function AppraiserAssignmentDetailPage() {
             >
               <section className="space-y-4">
                 <div>
-                  <h3 className="text-lg font-semibold text-foreground">
+                  <h3 className="text-base md:text-lg font-semibold text-foreground leading-snug">
                     {t('appraiser.assignmentDetail.steps.defect')}
                   </h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
+                  <p className="mt-1 text-xs md:text-sm text-muted-foreground">
                     Ghi nhận lỗi và tải lên hình ảnh minh chứng
                   </p>
                 </div>

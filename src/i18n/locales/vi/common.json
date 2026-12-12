@@ -655,6 +655,17 @@
       "reportWorkspaceTitle": "Báo cáo thẩm định",
       "reportStepsLabel": "Các phần của báo cáo",
       "stepLabel": "Bước {{number}}",
+      "status": {
+        "OPEN": "Đang mở",
+        "ASSIGNED": "Đã giao thẩm định viên",
+        "IN_PROGRESS": "Đang thẩm định",
+        "AWAITING_REVIEW": "Chờ bạn xem xét",
+        "REVISION_REQUESTED": "Cần xem xét lại",
+        "COMPLETED": "Đã hoàn tất",
+        "CANCELLED": "Đã hủy",
+        "EXPIRED": "Đã hết hạn",
+        "REJECTED": "Bị từ chối"
+      },
       "previewTitle": "Chi tiết công việc hiện chưa khả dụng",
       "previewDescription": "Thông tin công việc, báo cáo và lịch sử chưa thể tải ở thời điểm này.",
       "agreedFee": "Tiền công thẩm định",
