@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next'
 
-import { CHECKLIST_RATINGS } from '@/features/appraiser/utils/conditionChecklist'
+import { CHECKLIST_RATINGS, RATING_OPTION_GROUP_BY_ITEM } from '@/features/appraiser/utils/conditionChecklist'
 import { cn } from '@/lib/utils'
 
 /**
  * Compact, reusable checklist item component with segmented control for ratings.
- * Replaces the old grid-based layout with a more space-efficient design.
+ * Shows semantic-specific rating labels based on item type (cosmetic, functional, presence, warranty, verification).
  *
  * @param {{
  *   itemKey: string,
@@ -40,6 +40,14 @@ export function ChecklistItemCompact({
 
   const itemLabel = t(`appraiser.checklist.items.${itemKey}`)
   const itemAriaLabel = `${itemLabel} · ${t('appraiser.checklist.ratingLabel')}`
+  
+  // Determine which semantic option group to use for this item
+  const optionGroup = RATING_OPTION_GROUP_BY_ITEM[itemKey] || 'cosmetic'
+  
+  // Function to get the semantic label for a rating value
+  const getRatingLabel = (ratingKey) => {
+    return t(`appraiser.checklist.ratingOptions.${optionGroup}.${ratingKey}`)
+  }
 
   if (showNoteOnly) {
     return (
@@ -66,14 +74,14 @@ export function ChecklistItemCompact({
   return (
     <div className="rounded-lg border border-border/60 bg-card/50 p-3 space-y-2 transition-colors hover:border-border/80 hover:bg-card">
       {/* Header: Label and Segmented Ratings */}
-      <div className="flex items-start justify-between gap-2">
-        <label className="block text-sm font-medium text-foreground leading-tight pt-0.5 flex-shrink min-w-0">
+      <div className="flex flex-col gap-2">
+        <label className="block text-sm font-medium text-foreground leading-tight">
           <span className="line-clamp-2">{itemLabel}</span>
         </label>
 
-        {/* Segmented Control for Ratings */}
+      {/* Segmented Control for Ratings */}
         <fieldset
-          className="inline-flex flex-shrink-0 gap-1 rounded-md border border-border/50 bg-muted/30 p-0.5"
+          className="flex flex-wrap gap-1 rounded-md border border-border/50 bg-muted/30 p-0.5"
           aria-label={itemAriaLabel}
         >
           {CHECKLIST_RATINGS.map((ratingKey) => (
@@ -83,7 +91,7 @@ export function ChecklistItemCompact({
               onClick={() => onRatingChange(ratingKey)}
               aria-pressed={current.rating === ratingKey}
               className={cn(
-                'min-w-10 rounded-sm px-2 py-1 text-xs font-semibold transition-all',
+                'px-2.5 py-1 rounded-sm text-xs font-semibold transition-all whitespace-nowrap',
                 current.rating === ratingKey
                   ? cn(
                       'ring-1 ring-offset-0 shadow-sm',
@@ -92,9 +100,9 @@ export function ChecklistItemCompact({
                     )
                   : 'text-muted-foreground hover:text-foreground',
               )}
-              title={t(`appraiser.checklist.ratings.${ratingKey}`)}
+              title={getRatingLabel(ratingKey)}
             >
-              {t(`appraiser.checklist.ratings.${ratingKey}`).slice(0, 2)}
+              {getRatingLabel(ratingKey)}
             </button>
           ))}
         </fieldset>

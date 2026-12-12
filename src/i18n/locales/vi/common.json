@@ -210,6 +210,38 @@
         "ISSUE": "Có lỗi",
         "NA": "Không áp dụng"
       },
+      "ratingOptions": {
+        "cosmetic": {
+          "GOOD": "Rất tốt",
+          "FAIR": "Tốt",
+          "ISSUE": "Trung bình",
+          "NA": "Kém"
+        },
+        "functional": {
+          "GOOD": "Hoạt động tốt",
+          "FAIR": "Hoạt động không ổn định",
+          "ISSUE": "Có lỗi chức năng",
+          "NA": "Không hoạt động"
+        },
+        "presence": {
+          "GOOD": "Đầy đủ",
+          "FAIR": "Thiếu một phần",
+          "ISSUE": "Thiếu nhiều",
+          "NA": "Không có phụ kiện"
+        },
+        "warranty": {
+          "GOOD": "Còn bảo hành",
+          "FAIR": "Hết bảo hành",
+          "ISSUE": "Không có bảo hành",
+          "NA": "Chưa xác minh"
+        },
+        "verification": {
+          "GOOD": "Khớp thông tin",
+          "FAIR": "Không khớp",
+          "ISSUE": "Không kiểm tra được",
+          "NA": "Không áp dụng"
+        }
+      },
       "rationales": {
         "cosmeticWear": "Trầy xước / hao mòn ngoại hình",
         "batteryOrParts": "Pin chai hoặc đã thay linh kiện",

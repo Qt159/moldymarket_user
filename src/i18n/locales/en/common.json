@@ -211,6 +211,38 @@
         "ISSUE": "Issue",
         "NA": "N/A"
       },
+      "ratingOptions": {
+        "cosmetic": {
+          "GOOD": "Excellent",
+          "FAIR": "Good",
+          "ISSUE": "Fair",
+          "NA": "Poor"
+        },
+        "functional": {
+          "GOOD": "Works well",
+          "FAIR": "Intermittent issues",
+          "ISSUE": "Functional issues",
+          "NA": "Not working"
+        },
+        "presence": {
+          "GOOD": "Complete",
+          "FAIR": "Partially missing",
+          "ISSUE": "Mostly missing",
+          "NA": "No accessories"
+        },
+        "warranty": {
+          "GOOD": "Still under warranty",
+          "FAIR": "Expired warranty",
+          "ISSUE": "No warranty",
+          "NA": "Not verified"
+        },
+        "verification": {
+          "GOOD": "Information matches",
+          "FAIR": "Information mismatch",
+          "ISSUE": "Could not verify",
+          "NA": "Not applicable"
+        }
+      },
       "rationales": {
         "cosmeticWear": "Cosmetic wear / scratches",
         "batteryOrParts": "Battery degradation / replaced parts",

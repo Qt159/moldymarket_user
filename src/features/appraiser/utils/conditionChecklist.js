@@ -23,6 +23,36 @@ export const CHECKLIST_GROUPS = [
 
 export const CHECKLIST_RATINGS = ['GOOD', 'FAIR', 'ISSUE', 'NA']
 
+/**
+ * Maps each checklist item to its rating option group.
+ * This determines which semantic labels are shown to the appraiser.
+ * Values still serialize to GOOD/FAIR/ISSUE/NA for backend compatibility.
+ */
+export const RATING_OPTION_GROUP_BY_ITEM = {
+  // Cosmetic/Exterior Assessment (4-tier: Rất tốt, Tốt, Trung bình, Kém)
+  exterior: 'cosmetic',
+  screen: 'cosmetic',
+  battery: 'cosmetic', // Also has functional aspect, but primarily cosmetic in this context
+  camera: 'cosmetic',
+  controls: 'cosmetic',
+  
+  // Functional Assessment (5 options available, but we'll use 4: Hoạt động tốt, Không ổn định, Có lỗi, Không hoạt động)
+  connectivity: 'functional',
+  otherFunctions: 'functional',
+  
+  // Legacy functional
+  functions: 'functional',
+  
+  // Presence/Accessory Assessment (4-tier: Đầy đủ, Thiếu một phần, Thiếu nhiều, Không có)
+  accessories: 'presence',
+  
+  // Warranty Status (4-tier: Còn bảo hành, Hết bảo hành, Không có bảo hành, Chưa xác minh)
+  warranty: 'warranty',
+  
+  // Verification/Authenticity (4-tier: Khớp thông tin, Không khớp, Không kiểm tra được, Không áp dụng)
+  serial: 'verification',
+}
+
 export const RATIONALE_TAGS = [
   'cosmeticWear',
   'batteryOrParts',
