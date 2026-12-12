@@ -675,9 +675,12 @@
       "summaryPlaceholder": "Tổng hợp tình trạng sản phẩm, kết quả kiểm tra và nhận định cuối cùng (tối thiểu 20 ký tự)...",
       "draftSavedAt": "Đã tự động lưu nháp lúc {{time}}",
       "steps": {
-        "pricing": "Kết luận & Giá",
-        "condition": "Tình trạng",
-        "evidence": "Minh chứng"
+        "product": "Thông tin sản phẩm",
+        "condition": "Đánh giá tình trạng",
+        "defect": "Lỗi & Minh chứng",
+        "functional": "Kiểm tra chức năng",
+        "valuation": "Định giá thị trường",
+        "conclusion": "Kết luận"
       },
       "outcomeLabel": "Kết luận thẩm định",
       "outcomes": {

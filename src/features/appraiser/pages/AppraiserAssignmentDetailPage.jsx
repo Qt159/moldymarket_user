@@ -61,7 +61,7 @@ import { useSession } from '@/features/auth/hooks/useSession'
 import { cn } from '@/lib/utils'
 import { uploadMediaFile } from '@/services/files/fileUploadService'
 
-const MOBILE_STEPS = ['pricing', 'condition', 'evidence']
+const MOBILE_STEPS = ['product', 'condition', 'defect', 'functional', 'valuation', 'conclusion']
 const DETAIL_FIELDS = [
   'physicalCondition',
   'scratchesDamage',
@@ -131,7 +131,7 @@ export function AppraiserAssignmentDetailPage() {
   const submitMutation = useSubmitAppraisalReport(userId, assignmentId)
 
   const initialDraft = useMemo(() => readDraft(assignmentId), [assignmentId])
-  const [mobileStep, setMobileStep] = useState('pricing')
+  const [mobileStep, setMobileStep] = useState('product')
   const [outcome, setOutcome] = useState(() => initialDraft?.outcome || 'PROPOSE_PRICE')
   const [assessedDisplay, setAssessedDisplay] = useState(() => initialDraft?.assessedDisplay || '')
   const [checklist, setChecklist] = useState(
@@ -296,7 +296,7 @@ export function AppraiserAssignmentDetailPage() {
 
     if (delta?.severity === 'extreme' && !outlierConfirmed) {
       setOutlierError(true)
-      setMobileStep('pricing')
+      setMobileStep('valuation')
       return
     }
 
@@ -794,7 +794,7 @@ export function AppraiserAssignmentDetailPage() {
             </div>
 
             <div
-              className="grid grid-cols-3 gap-2"
+              className="grid grid-cols-6 gap-2"
               role="tablist"
               aria-label={t('appraiser.assignmentDetail.reportStepsLabel')}
             >
@@ -828,192 +828,63 @@ export function AppraiserAssignmentDetailPage() {
               </p>
             )}
 
-            <div className={cn('space-y-5', mobileStep !== 'pricing' && 'hidden')}>
-              <div className="space-y-2">
-                <p className="text-sm font-medium text-foreground">
-                  {t('appraiser.assignmentDetail.outcomeLabel')}
-                </p>
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  {OUTCOME_OPTIONS.map((opt) => (
-                    <button
-                      key={opt}
-                      type="button"
-                      aria-pressed={outcome === opt}
-                      onClick={() => {
-                        setOutcome(opt)
-                        if (opt === 'AGREE_PRICE' && shopExpectedPrice > 0) {
-                          setAssessedDisplay(formatVndInput(String(Math.round(shopExpectedPrice))))
-                          setOutlierConfirmed(false)
-                          setOutlierError(false)
-                        }
-                      }}
-                      className={cn(
-                        'flex flex-col items-start gap-1 rounded-xl border p-3.5 text-left transition-colors',
-                        outcome === opt
-                          ? 'border-foreground bg-surface-subtle ring-1 ring-foreground'
-                          : 'border-border bg-card hover:bg-surface-subtle',
-                      )}
-                    >
-                      <span className="text-sm font-semibold text-foreground">
-                        {t(`appraiser.assignmentDetail.outcomes.${opt}`)}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {t(`appraiser.assignmentDetail.outcomesDesc.${opt}`)}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="grid max-w-md gap-1.5 text-sm font-medium" htmlFor="report-value">
-                  <span>{t('appraiser.assignmentDetail.assessedValue')}</span>
-                  <div className="relative flex items-center">
-                    <input
-                      id="report-value"
-                      type="text"
-                      inputMode="numeric"
-                      value={assessedDisplay}
-                      onChange={(event) => {
-                        setAssessedDisplay(formatVndInput(event.target.value))
-                        setOutlierConfirmed(false)
-                        setOutlierError(false)
-                      }}
-                      placeholder="13.444.444"
-                      aria-invalid={Boolean(formState.errors.assessedValue)}
-                      className="min-h-11 w-full rounded-lg border border-input bg-background pr-10 pl-3 font-semibold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    />
-                    <span className="pointer-events-none absolute right-3 text-xs font-medium text-muted-foreground">
-                      đ
-                    </span>
-                  </div>
-                </label>
-
-                {formState.errors.assessedValue && (
-                  <p role="alert" className="text-xs text-destructive">
-                    {t(formState.errors.assessedValue.message)}
+            {/* TAB 1: Product Information */}
+            <div className={cn('space-y-5', mobileStep !== 'product' && 'hidden')}>
+              <section className="space-y-4">
+                <div>
+                  <h3 className="text-lg font-semibold text-foreground">
+                    {t('appraiser.assignmentDetail.steps.product')}
+                  </h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Thông tin sản phẩm và giá tham chiếu
                   </p>
-                )}
+                </div>
 
-                {parsedAssessedValue > 0 && (shopDelta || refDelta) && (
-                  <div className="flex flex-wrap gap-3 text-xs">
-                    {shopDelta && (
-                      <span className="rounded-lg border border-border bg-surface-subtle px-2.5 py-1.5 tabular-nums">
-                        {t('appraiser.assignmentDetail.vsShopPrice')}:{' '}
-                        <strong
-                          className={cn(
-                            shopDelta.severity === 'extreme'
-                              ? 'text-destructive'
-                              : shopDelta.severity === 'warning'
-                                ? 'text-warning'
-                                : 'text-foreground',
-                          )}
-                        >
-                          {shopDelta.roundedPercent > 0
-                            ? `+${shopDelta.roundedPercent}%`
-                            : `${shopDelta.roundedPercent}%`}
-                        </strong>
-                      </span>
-                    )}
-                    {refDelta && (
-                      <span className="rounded-lg border border-border bg-surface-subtle px-2.5 py-1.5 tabular-nums">
-                        {t('appraiser.assignmentDetail.vsReferencePrice')}:{' '}
-                        <strong>
-                          {refDelta.roundedPercent > 0
-                            ? `+${refDelta.roundedPercent}%`
-                            : `${refDelta.roundedPercent}%`}
-                        </strong>
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                {shopDelta &&
-                  (shopDelta.severity === 'warning' || shopDelta.severity === 'extreme') && (
-                    <div
-                      role="alert"
-                      className={cn(
-                        'appraisal-notice space-y-2',
-                        shopDelta.severity === 'extreme'
-                          ? 'appraisal-notice-error'
-                          : 'appraisal-notice-warning',
-                      )}
-                    >
-                      <div className="flex items-start gap-2">
-                        <AlertTriangle
-                          aria-hidden="true"
-                          className="mt-0.5 size-4 shrink-0 text-warning"
-                        />
-                        <p className="text-xs leading-5">
-                          {t('appraiser.assignmentDetail.outlierWarning', {
-                            percent:
-                              shopDelta.roundedPercent > 0
-                                ? `+${shopDelta.roundedPercent}%`
-                                : `${shopDelta.roundedPercent}%`,
-                            shopPrice: formatVnd(shopExpectedPrice, i18n.language),
-                            proposedPrice: formatVnd(parsedAssessedValue, i18n.language),
-                          })}
+                {listing && (
+                  <div className="space-y-4 rounded-lg border border-border/50 bg-muted/20 p-4">
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground">
+                        Danh mục sản phẩm
+                      </p>
+                      <p className="mt-1 text-sm font-medium text-foreground">
+                        {listing.categoryName || '—'}
+                      </p>
+                    </div>
+                    {shopExpectedPrice && (
+                      <div>
+                        <p className="text-xs font-semibold text-muted-foreground">
+                          Giá dự kiến của người bán
+                        </p>
+                        <p className="mt-1 text-sm font-semibold text-foreground tabular-nums">
+                          {formatVnd(shopExpectedPrice, i18n.language)}
                         </p>
                       </div>
-                      {shopDelta.severity === 'extreme' && (
-                        <label className="flex cursor-pointer items-start gap-2 text-xs font-medium text-foreground">
-                          <input
-                            type="checkbox"
-                            checked={outlierConfirmed}
-                            onChange={(event) => {
-                              setOutlierConfirmed(event.target.checked)
-                              setOutlierError(false)
-                            }}
-                            className="mt-0.5 size-4 rounded border-input"
-                          />
-                          <span>{t('appraiser.assignmentDetail.outlierConfirmCheckbox')}</span>
-                        </label>
-                      )}
-                      {outlierError && (
-                        <p className="text-xs font-semibold text-destructive">
-                          {t('appraiser.assignmentDetail.outlierConfirmRequired')}
+                    )}
+                    {referencePrice && (
+                      <div>
+                        <p className="text-xs font-semibold text-muted-foreground">
+                          Giá tham chiếu hệ thống
                         </p>
-                      )}
-                    </div>
-                  )}
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <label className="text-sm font-medium" htmlFor="report-description">
-                    {t('appraiser.assignmentDetail.summaryLabel')}
-                  </label>
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    {descriptionValue.length}/5.000
-                  </span>
-                </div>
-                <textarea
-                  id="report-description"
-                  rows={4}
-                  maxLength={5000}
-                  placeholder={t('appraiser.assignmentDetail.summaryPlaceholder')}
-                  aria-invalid={Boolean(formState.errors.description)}
-                  className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  {...register('description')}
-                />
-                {formState.errors.description && (
-                  <span role="alert" className="text-xs font-normal text-destructive">
-                    {t(formState.errors.description.message)}
-                  </span>
+                        <p className="mt-1 text-sm font-semibold text-foreground tabular-nums">
+                          {formatVnd(referencePrice, i18n.language)}
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 )}
-              </div>
+              </section>
             </div>
 
+            {/* TAB 2: Condition Assessment */}
             <div
               className={cn(
-                'space-y-5 border-t border-border pt-5',
+                'space-y-5',
                 mobileStep !== 'condition' && 'hidden',
               )}
             >
-              {/* Section 1: Product Condition */}
               <section className="space-y-3">
                 <div>
-                  <h3 className="text-base font-semibold text-foreground">
+                  <h3 className="text-lg font-semibold text-foreground">
                     {t('appraiser.checklistGroups.physical')}
                   </h3>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -1162,16 +1033,329 @@ export function AppraiserAssignmentDetailPage() {
                   ))}
                 </div>
               </section>
+            </div>
 
-              {/* Section 5: Valuation Basis */}
-              <section className="space-y-3 border-t border-border pt-5">
-                <h3 className="text-base font-semibold text-foreground">
-                  {t('appraiser.checklistGroups.valuation')}
-                </h3>
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold text-muted-foreground">
-                    {t('appraiser.checklist.rationalesTitle')}
+            {/* TAB 3: Defect & Evidence */}
+            <div
+              className={cn(
+                'space-y-5',
+                mobileStep !== 'defect' && 'hidden',
+              )}
+            >
+              <section className="space-y-4">
+                <div>
+                  <h3 className="text-lg font-semibold text-foreground">
+                    {t('appraiser.assignmentDetail.steps.defect')}
+                  </h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Ghi nhận lỗi và tải lên hình ảnh minh chứng
                   </p>
+                </div>
+
+                {/* Defect Description */}
+                <div className="space-y-1.5">
+                  <label className="block text-sm font-medium" htmlFor="defect-description">
+                    {t('appraiser.assignmentDetail.summaryLabel')}
+                  </label>
+                  <textarea
+                    id="defect-description"
+                    rows={4}
+                    maxLength={5000}
+                    placeholder={t('appraiser.assignmentDetail.summaryPlaceholder')}
+                    aria-invalid={Boolean(formState.errors.description)}
+                    className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    {...register('description')}
+                  />
+                  {formState.errors.description && (
+                    <span role="alert" className="text-xs font-normal text-destructive">
+                      {t(formState.errors.description.message)}
+                    </span>
+                  )}
+                </div>
+
+                {/* Evidence Dropzone */}
+                <EvidenceDropzone
+                  items={evidenceItems}
+                  onChange={(next) => {
+                    setEvidenceItems(next)
+                    setEvidenceError('')
+                  }}
+                  disabled={submitMutation.isPending || isUploadingEvidence}
+                />
+
+                {/* Evidence Gallery */}
+                {evidenceItems.length > 0 && (
+                  <div className="rounded-lg border border-border/50 bg-muted/20 p-4">
+                    <h4 className="text-sm font-semibold text-foreground mb-3">
+                      Hình ảnh đã chọn ({evidenceItems.length})
+                    </h4>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {evidenceItems.map((item) => (
+                        <div key={item.id} className="rounded-lg border border-border p-2 text-xs">
+                          <p className="font-medium text-foreground truncate">{item.file.name}</p>
+                          {item.caption && (
+                            <p className="mt-1 text-muted-foreground truncate">{item.caption}</p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+            </div>
+
+            {/* TAB 4: Functional Testing */}
+            <div
+              className={cn(
+                'space-y-5',
+                mobileStep !== 'functional' && 'hidden',
+              )}
+            >
+              <section className="space-y-4">
+                <div>
+                  <h3 className="text-lg font-semibold text-foreground">
+                    {t('appraiser.assignmentDetail.steps.functional')}
+                  </h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Ghi chú bổ sung về kiểm tra chức năng
+                  </p>
+                </div>
+
+                {/* Extra Notes */}
+                <div className="space-y-3">
+                  <label className="grid gap-1.5 text-sm font-medium">
+                    <span>{t('appraiser.checklist.extraNotesLabel')}</span>
+                    <textarea
+                      rows={4}
+                      maxLength={1000}
+                      value={extraNotes}
+                      onChange={(event) => setExtraNotes(event.target.value)}
+                      placeholder={t('appraiser.checklist.extraNotesPlaceholder')}
+                      className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                  </label>
+                </div>
+              </section>
+            </div>
+
+            {/* TAB 5: Market Valuation */}
+            <div
+              className={cn(
+                'space-y-5',
+                mobileStep !== 'valuation' && 'hidden',
+              )}
+            >
+              <section className="space-y-4">
+                <div>
+                  <h3 className="text-lg font-semibold text-foreground">
+                    {t('appraiser.assignmentDetail.steps.valuation')}
+                  </h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Xác định kết luận định giá và giá thẩm định
+                  </p>
+                </div>
+
+                {/* Outcome Selector */}
+                <div className="space-y-2">
+                  <p className="text-sm font-medium text-foreground">
+                    {t('appraiser.assignmentDetail.outcomeLabel')}
+                  </p>
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {OUTCOME_OPTIONS.map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        aria-pressed={outcome === opt}
+                        onClick={() => {
+                          setOutcome(opt)
+                          if (opt === 'AGREE_PRICE' && shopExpectedPrice > 0) {
+                            setAssessedDisplay(formatVndInput(String(Math.round(shopExpectedPrice))))
+                            setOutlierConfirmed(false)
+                            setOutlierError(false)
+                          }
+                        }}
+                        className={cn(
+                          'flex flex-col items-start gap-1 rounded-xl border p-3.5 text-left transition-colors',
+                          outcome === opt
+                            ? 'border-foreground bg-surface-subtle ring-1 ring-foreground'
+                            : 'border-border bg-card hover:bg-surface-subtle',
+                        )}
+                      >
+                        <span className="text-sm font-semibold text-foreground">
+                          {t(`appraiser.assignmentDetail.outcomes.${opt}`)}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {t(`appraiser.assignmentDetail.outcomesDesc.${opt}`)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Assessed Value */}
+                <div className="space-y-2">
+                  <label className="grid max-w-md gap-1.5 text-sm font-medium" htmlFor="report-value">
+                    <span>{t('appraiser.assignmentDetail.assessedValue')}</span>
+                    <div className="relative flex items-center">
+                      <input
+                        id="report-value"
+                        type="text"
+                        inputMode="numeric"
+                        value={assessedDisplay}
+                        onChange={(event) => {
+                          setAssessedDisplay(formatVndInput(event.target.value))
+                          setOutlierConfirmed(false)
+                          setOutlierError(false)
+                        }}
+                        placeholder="13.444.444"
+                        aria-invalid={Boolean(formState.errors.assessedValue)}
+                        className="min-h-11 w-full rounded-lg border border-input bg-background pr-10 pl-3 font-semibold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      />
+                      <span className="pointer-events-none absolute right-3 text-xs font-medium text-muted-foreground">
+                        đ
+                      </span>
+                    </div>
+                  </label>
+
+                  {formState.errors.assessedValue && (
+                    <p role="alert" className="text-xs text-destructive">
+                      {t(formState.errors.assessedValue.message)}
+                    </p>
+                  )}
+
+                  {/* Price Deltas */}
+                  {parsedAssessedValue > 0 && (shopDelta || refDelta) && (
+                    <div className="flex flex-wrap gap-3 text-xs">
+                      {shopDelta && (
+                        <span className="rounded-lg border border-border bg-surface-subtle px-2.5 py-1.5 tabular-nums">
+                          {t('appraiser.assignmentDetail.vsShopPrice')}:{' '}
+                          <strong
+                            className={cn(
+                              shopDelta.severity === 'extreme'
+                                ? 'text-destructive'
+                                : shopDelta.severity === 'warning'
+                                  ? 'text-warning'
+                                  : 'text-foreground',
+                            )}
+                          >
+                            {shopDelta.roundedPercent > 0
+                              ? `+${shopDelta.roundedPercent}%`
+                              : `${shopDelta.roundedPercent}%`}
+                          </strong>
+                        </span>
+                      )}
+                      {refDelta && (
+                        <span className="rounded-lg border border-border bg-surface-subtle px-2.5 py-1.5 tabular-nums">
+                          {t('appraiser.assignmentDetail.vsReferencePrice')}:{' '}
+                          <strong>
+                            {refDelta.roundedPercent > 0
+                              ? `+${refDelta.roundedPercent}%`
+                              : `${refDelta.roundedPercent}%`}
+                          </strong>
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Outlier Warning */}
+                  {shopDelta &&
+                    (shopDelta.severity === 'warning' || shopDelta.severity === 'extreme') && (
+                      <div
+                        role="alert"
+                        className={cn(
+                          'appraisal-notice space-y-2',
+                          shopDelta.severity === 'extreme'
+                            ? 'appraisal-notice-error'
+                            : 'appraisal-notice-warning',
+                        )}
+                      >
+                        <div className="flex items-start gap-2">
+                          <AlertTriangle
+                            aria-hidden="true"
+                            className="mt-0.5 size-4 shrink-0 text-warning"
+                          />
+                          <p className="text-xs leading-5">
+                            {t('appraiser.assignmentDetail.outlierWarning', {
+                              percent:
+                                shopDelta.roundedPercent > 0
+                                  ? `+${shopDelta.roundedPercent}%`
+                                  : `${shopDelta.roundedPercent}%`,
+                              shopPrice: formatVnd(shopExpectedPrice, i18n.language),
+                              proposedPrice: formatVnd(parsedAssessedValue, i18n.language),
+                            })}
+                          </p>
+                        </div>
+                        {shopDelta.severity === 'extreme' && (
+                          <label className="flex cursor-pointer items-start gap-2 text-xs font-medium text-foreground">
+                            <input
+                              type="checkbox"
+                              checked={outlierConfirmed}
+                              onChange={(event) => {
+                                setOutlierConfirmed(event.target.checked)
+                                setOutlierError(false)
+                              }}
+                              className="mt-0.5 size-4 rounded border-input"
+                            />
+                            <span>{t('appraiser.assignmentDetail.outlierConfirmCheckbox')}</span>
+                          </label>
+                        )}
+                        {outlierError && (
+                          <p className="text-xs font-semibold text-destructive">
+                            {t('appraiser.assignmentDetail.outlierConfirmRequired')}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                </div>
+
+                {/* Valuation Basis Detail Fields */}
+                <div className="space-y-3 border-t border-border pt-4">
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    {t('appraiser.checklist.additionalAssessment')}
+                  </p>
+                  <div className="space-y-3">
+                    {DETAIL_FIELD_GROUPS[2].fields.map((key) => (
+                      <ChecklistItemCompact
+                        key={key}
+                        itemKey={key}
+                        current={{ rating: 'GOOD', note: details[key] || '' }}
+                        onRatingChange={() => {}}
+                        onNoteChange={(note) => setDetails((prev) => ({ ...prev, [key]: note }))}
+                        showNoteOnly
+                      />
+                    ))}
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            {/* TAB 6: Appraiser Conclusion */}
+            <div
+              className={cn(
+                'space-y-5',
+                mobileStep !== 'conclusion' && 'hidden',
+              )}
+            >
+              <section className="space-y-4">
+                <div>
+                  <h3 className="text-lg font-semibold text-foreground">
+                    {t('appraiser.assignmentDetail.steps.conclusion')}
+                  </h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Tóm tắt và các yếu tố định giá
+                  </p>
+                </div>
+
+                {/* Rationales Selector */}
+                <div className="space-y-3 rounded-lg border border-border/50 bg-muted/20 p-4">
+                  <div>
+                    <p className="text-xs font-semibold text-muted-foreground">
+                      {t('appraiser.checklist.rationalesTitle')}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Chọn các yếu tố ảnh hưởng đến định giá của bạn
+                    </p>
+                  </div>
                   <div className="flex flex-wrap gap-1.5">
                     {RATIONALE_TAGS.map((tag) => {
                       const selected = rationales.includes(tag)
@@ -1200,124 +1384,91 @@ export function AppraiserAssignmentDetailPage() {
                     })}
                   </div>
                 </div>
-                {/* Valuation detail field */}
-                <div className="space-y-3">
-                  {DETAIL_FIELD_GROUPS[2].fields.map((key) => (
-                    <ChecklistItemCompact
-                      key={key}
-                      itemKey={key}
-                      current={{ rating: 'GOOD', note: details[key] || '' }}
-                      onRatingChange={() => {}}
-                      onNoteChange={(note) => setDetails((prev) => ({ ...prev, [key]: note }))}
-                      showNoteOnly
-                    />
-                  ))}
-                </div>
-              </section>
 
-              {/* Section 6: Conclusions & Notes */}
-              <section className="space-y-3 border-t border-border pt-5">
-                <h3 className="text-base font-semibold text-foreground">
-                  {t('appraiser.checklistGroups.final')}
-                </h3>
-                <div className="space-y-3">
-                  {DETAIL_FIELD_GROUPS[3].fields.map((key) => (
-                    <ChecklistItemCompact
-                      key={key}
-                      itemKey={key}
-                      current={{ rating: 'GOOD', note: details[key] || '' }}
-                      onRatingChange={() => {}}
-                      onNoteChange={(note) => setDetails((prev) => ({ ...prev, [key]: note }))}
-                      showNoteOnly
-                    />
-                  ))}
-                  <label className="grid gap-1.5 text-sm font-medium">
-                    <span>{t('appraiser.checklist.extraNotesLabel')}</span>
-                    <textarea
-                      rows={2}
-                      maxLength={1000}
-                      value={extraNotes}
-                      onChange={(event) => setExtraNotes(event.target.value)}
-                      placeholder={t('appraiser.checklist.extraNotesPlaceholder')}
-                      className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    />
-                  </label>
-                </div>
-              </section>
-            </div>
-
-            <div
-              className={cn(
-                'space-y-5 border-t border-border pt-5',
-                mobileStep !== 'evidence' && 'hidden',
-              )}
-            >
-              <EvidenceDropzone
-                items={evidenceItems}
-                onChange={(next) => {
-                  setEvidenceItems(next)
-                  setEvidenceError('')
-                }}
-                disabled={submitMutation.isPending || isUploadingEvidence}
-              />
-
-              {showPreview && (
-                <section
-                  aria-label={t('appraiser.assignmentDetail.previewTitleReport')}
-                  className="space-y-4 rounded-xl border border-info/30 bg-surface-subtle p-4"
-                >
+                {/* Summary/Conclusion */}
+                <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                      <CheckCircle2 aria-hidden="true" className="size-4 text-info" />
-                      <span>{t('appraiser.assignmentDetail.previewTitleReport')}</span>
-                    </h3>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setShowPreview(false)}
-                    >
-                      {t('actions.close')}
-                    </Button>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 text-sm tabular-nums">
-                    {shopExpectedPrice != null && (
-                      <>
-                        <span className="text-muted-foreground">
-                          {formatVnd(shopExpectedPrice, i18n.language)}
-                        </span>
-                        <ArrowRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
-                      </>
-                    )}
-                    <span className="text-base font-semibold text-foreground">
-                      {parsedAssessedValue > 0
-                        ? formatVnd(parsedAssessedValue, i18n.language)
-                        : '—'}
+                    <label className="text-sm font-medium" htmlFor="summary-text">
+                      {t('appraiser.assignmentDetail.summaryLabel')}
+                    </label>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {descriptionValue.length}/5.000
                     </span>
                   </div>
-                  {descriptionValue && (
-                    <p className="text-sm leading-6 whitespace-pre-wrap text-foreground">
-                      {descriptionValue}
-                    </p>
+                  <textarea
+                    id="summary-text"
+                    rows={4}
+                    maxLength={5000}
+                    placeholder={t('appraiser.assignmentDetail.summaryPlaceholder')}
+                    aria-invalid={Boolean(formState.errors.description)}
+                    className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    {...register('description')}
+                  />
+                  {formState.errors.description && (
+                    <span role="alert" className="text-xs font-normal text-destructive">
+                      {t(formState.errors.description.message)}
+                    </span>
                   )}
-                  {DETAIL_FIELDS.some((key) => details[key]?.trim()) && (
-                    <dl className="grid gap-3 sm:grid-cols-2">
-                      {DETAIL_FIELDS.filter((key) => details[key]?.trim()).map((key) => (
-                        <div key={key} className="rounded-lg border border-border bg-card p-3">
-                          <dt className="text-xs font-semibold text-muted-foreground">
-                            {t(`appraiser.checklist.detailLabels.${key}`)}
-                          </dt>
-                          <dd className="mt-1 text-sm leading-6 whitespace-pre-wrap text-foreground">
-                            {details[key]}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
-                  <StructuredAssessmentView conditionAssessment={serializedCondition} />
-                </section>
-              )}
+                </div>
+              </section>
             </div>
+
+            {showPreview && (
+              <section
+                aria-label={t('appraiser.assignmentDetail.previewTitleReport')}
+                className="space-y-4 rounded-xl border border-info/30 bg-surface-subtle p-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                    <CheckCircle2 aria-hidden="true" className="size-4 text-info" />
+                    <span>{t('appraiser.assignmentDetail.previewTitleReport')}</span>
+                  </h3>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowPreview(false)}
+                  >
+                    {t('actions.close')}
+                  </Button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-sm tabular-nums">
+                  {shopExpectedPrice != null && (
+                    <>
+                      <span className="text-muted-foreground">
+                        {formatVnd(shopExpectedPrice, i18n.language)}
+                      </span>
+                      <ArrowRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                    </>
+                  )}
+                  <span className="text-base font-semibold text-foreground">
+                    {parsedAssessedValue > 0
+                      ? formatVnd(parsedAssessedValue, i18n.language)
+                      : '—'}
+                  </span>
+                </div>
+                {descriptionValue && (
+                  <p className="text-sm leading-6 whitespace-pre-wrap text-foreground">
+                    {descriptionValue}
+                  </p>
+                )}
+                {DETAIL_FIELDS.some((key) => details[key]?.trim()) && (
+                  <dl className="grid gap-3 sm:grid-cols-2">
+                    {DETAIL_FIELDS.filter((key) => details[key]?.trim()).map((key) => (
+                      <div key={key} className="rounded-lg border border-border bg-card p-3">
+                        <dt className="text-xs font-semibold text-muted-foreground">
+                          {t(`appraiser.checklist.detailLabels.${key}`)}
+                        </dt>
+                        <dd className="mt-1 text-sm leading-6 whitespace-pre-wrap text-foreground">
+                          {details[key]}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                <StructuredAssessmentView conditionAssessment={serializedCondition} />
+              </section>
+            )}
 
             <div className="appraisal-sticky-bar">
               <Button

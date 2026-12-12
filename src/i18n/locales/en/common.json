@@ -676,9 +676,12 @@
       "summaryPlaceholder": "Summarize the product condition, inspection results, and final assessment (at least 20 characters)...",
       "draftSavedAt": "Draft saved at {{time}}",
       "steps": {
-        "pricing": "Summary & Price",
-        "condition": "Condition",
-        "evidence": "Evidence"
+        "product": "Product info",
+        "condition": "Condition assessment",
+        "defect": "Defects & Evidence",
+        "functional": "Functional test",
+        "valuation": "Market valuation",
+        "conclusion": "Conclusion"
       },
       "outcomeLabel": "Valuation outcome",
       "outcomes": {
