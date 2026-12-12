@@ -993,6 +993,7 @@
     "recommend": "I recommend this appraiser",
     "comment": "Comment (optional)",
     "submitReview": "Submit review",
+    "submitting": "Submitting review…",
     "reviewSaved": "Review submitted.",
     "reviewExists": "You have already reviewed this appraisal.",
     "media": "Evidence files",

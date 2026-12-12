@@ -22,6 +22,8 @@ import { AppraisalListingPreview } from '@/features/appraiser/components/Apprais
 import { AppraiserProfileCard } from '@/features/appraiser/components/AppraiserProfileCard'
 import { AppraiserStatusBadge } from '@/features/appraiser/components/AppraiserStatusBadge'
 import { EvidenceGallery } from '@/features/appraiser/components/EvidenceGallery'
+import { RecommendationChoice } from '@/features/appraiser/components/RecommendationChoice'
+import { StarRating } from '@/features/appraiser/components/StarRating'
 import { StructuredAssessmentView } from '@/features/appraiser/components/StructuredAssessmentView'
 import {
   useAppraisalAssignment,
@@ -526,50 +528,95 @@ export function SellerAppraisalAssignmentPage() {
             </p>
           ) : (
             canReview && (
-              <form
-                onSubmit={submitReview}
-                className="grid gap-4 rounded-xl border border-border bg-card p-5 sm:grid-cols-2"
-              >
-                <h2 className="text-lg font-semibold sm:col-span-2">
-                  {t('sellerAppraisals.reviewTitle')}
-                </h2>
-                {[
-                  ['rating', 'rating'],
-                  ['accuracy', 'accuracy'],
-                  ['professionalism', 'professionalism'],
-                  ['communication', 'communication'],
-                  ['timeliness', 'timeliness'],
-                ].map(([name, label]) => (
-                  <label key={name} className="grid gap-2 text-sm">
-                    {t(`sellerAppraisals.${label}`)}
-                    <select
-                      name={name}
-                      required
-                      defaultValue="5"
-                      className="min-h-11 rounded-lg border border-input bg-background px-3"
-                    >
-                      {[5, 4, 3, 2, 1].map((value) => (
-                        <option key={value}>{value}</option>
-                      ))}
-                    </select>
+              <form onSubmit={submitReview} className="space-y-6 rounded-xl border border-border bg-card p-5">
+                {/* Header */}
+                <div className="space-y-1">
+                  <h2 className="text-lg font-semibold text-foreground">
+                    {t('sellerAppraisals.reviewTitle')}
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    Chia sẻ trải nghiệm thực tế của bạn với thẩm định viên này
+                  </p>
+                </div>
+
+                {/* Error Message */}
+                {error && (
+                  <div
+                    role="alert"
+                    className="rounded-lg border border-destructive/50 bg-destructive/5 p-3 text-sm text-destructive"
+                  >
+                    {error}
+                  </div>
+                )}
+
+                {/* Overall Rating - Prominent */}
+                <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4">
+                  <label className="block text-sm font-semibold text-foreground">
+                    {t('sellerAppraisals.rating')}
                   </label>
-                ))}
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" name="recommend" />
-                  {t('sellerAppraisals.recommend')}
-                </label>
-                <label className="grid gap-2 text-sm sm:col-span-2">
-                  {t('sellerAppraisals.comment')}
+                  <StarRating name="rating" defaultValue={5} required />
+                </div>
+
+                {/* Rating Criteria Section */}
+                <div className="space-y-4">
+                  <h3 className="text-sm font-semibold text-foreground">
+                    Đánh giá chi tiết theo tiêu chí
+                  </h3>
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    {[
+                      ['accuracy', 'accuracy'],
+                      ['professionalism', 'professionalism'],
+                      ['communication', 'communication'],
+                      ['timeliness', 'timeliness'],
+                    ].map(([name, label]) => (
+                      <div key={name} className="space-y-2">
+                        <label className="block text-sm font-medium text-foreground">
+                          {t(`sellerAppraisals.${label}`)}
+                        </label>
+                        <StarRating name={name} defaultValue={5} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Recommendation Section */}
+                <div className="space-y-3 border-t border-border pt-4">
+                  <label className="block text-sm font-semibold text-foreground">
+                    {t('sellerAppraisals.recommend')}
+                  </label>
+                  <RecommendationChoice />
+                </div>
+
+                {/* Comment Section */}
+                <div className="space-y-2">
+                  <label htmlFor="review-comment" className="block text-sm font-medium text-foreground">
+                    {t('sellerAppraisals.comment')}
+                  </label>
                   <textarea
+                    id="review-comment"
                     name="comment"
                     maxLength="2000"
-                    rows="3"
-                    className="rounded-lg border border-input bg-background p-3"
+                    rows="4"
+                    placeholder="Mô tả chi tiết về trải nghiệm thẩm định, độ chính xác, chuyên nghiệp, và dịch vụ của thẩm định viên..."
+                    className="w-full rounded-lg border border-input bg-background p-3 font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
-                </label>
-                <Button disabled={createReview.isPending} className="sm:justify-self-start">
-                  {t('sellerAppraisals.submitReview')}
-                </Button>
+                  <p className="text-xs text-muted-foreground">
+                    Tối đa 2000 ký tự
+                  </p>
+                </div>
+
+                {/* Submit Button */}
+                <div className="flex justify-end gap-2 border-t border-border pt-4">
+                  <Button
+                    type="submit"
+                    disabled={createReview.isPending}
+                    className="min-h-10"
+                  >
+                    {createReview.isPending
+                      ? t('sellerAppraisals.submitting')
+                      : t('sellerAppraisals.submitReview')}
+                  </Button>
+                </div>
               </form>
             )
           )}
