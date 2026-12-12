@@ -744,6 +744,8 @@
       "submitConfirmTitle": "Xác nhận gửi báo cáo thẩm định",
       "submitConfirmComparison": "Giá shop: {{shopPrice}} → Giá thẩm định: {{proposedPrice}} ({{delta}}). Người bán sẽ nhận được thông báo để xem xét ngay.",
       "submitConfirmSingle": "Giá thẩm định đề xuất: {{proposedPrice}}. Người bán sẽ nhận được thông báo để xem xét ngay.",
+      "nextButton": "Tiếp theo",
+      "backButton": "Quay lại",
       "documentUrls": "Tài liệu (URL, mỗi dòng một URL)",
       "errorDescription": "Không tải được thông tin công việc.",
       "errorTitle": "Công việc gặp sự cố",

@@ -734,6 +734,8 @@
       "submitConfirmTitle": "Confirm appraisal report submission",
       "submitConfirmComparison": "Seller price: {{shopPrice}} → Proposed: {{proposedPrice}} ({{delta}}). The seller will be notified to review immediately.",
       "submitConfirmSingle": "Proposed appraisal price: {{proposedPrice}}. The seller will be notified to review immediately.",
+      "nextButton": "Next",
+      "backButton": "Back",
       "documentUrls": "Documents (URLs, one per line)",
       "errorDescription": "The assignment could not be loaded.",
       "errorTitle": "Assignment unavailable",

@@ -1480,17 +1480,48 @@ export function AppraiserAssignmentDetailPage() {
                 <span>{t('appraiser.assignmentDetail.previewReport')}</span>
               </Button>
 
-              <Button
-                type="submit"
-                disabled={submitMutation.isPending || isUploadingEvidence}
-                className="min-h-11"
-              >
-                {isUploadingEvidence
-                  ? t('appraiser.assignmentDetail.uploadingEvidence')
-                  : submitMutation.isPending
-                    ? t('appraiser.assignmentDetail.submitting')
-                    : t('appraiser.assignmentDetail.submitReport')}
-              </Button>
+              <div className="flex items-center gap-2 flex-wrap">
+                {mobileStep !== 'product' && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      const currentIdx = MOBILE_STEPS.indexOf(mobileStep)
+                      if (currentIdx > 0) {
+                        setMobileStep(MOBILE_STEPS[currentIdx - 1])
+                      }
+                    }}
+                  >
+                    {t('appraiser.assignmentDetail.backButton') || 'Quay lại'}
+                  </Button>
+                )}
+
+                {mobileStep !== 'conclusion' ? (
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      const currentIdx = MOBILE_STEPS.indexOf(mobileStep)
+                      if (currentIdx < MOBILE_STEPS.length - 1) {
+                        setMobileStep(MOBILE_STEPS[currentIdx + 1])
+                      }
+                    }}
+                  >
+                    {t('appraiser.assignmentDetail.nextButton') || 'Tiếp theo'}
+                  </Button>
+                ) : (
+                  <Button
+                    type="submit"
+                    disabled={submitMutation.isPending || isUploadingEvidence}
+                    className="min-h-11"
+                  >
+                    {isUploadingEvidence
+                      ? t('appraiser.assignmentDetail.uploadingEvidence')
+                      : submitMutation.isPending
+                        ? t('appraiser.assignmentDetail.submitting')
+                        : t('appraiser.assignmentDetail.submitReport')}
+                  </Button>
+                )}
+              </div>
             </div>
           </form>
         )}
