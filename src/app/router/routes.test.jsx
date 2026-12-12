@@ -1806,9 +1806,10 @@ describe('user app routing', () => {
           phone: '0901234567',
           password: ' password ',
         })
-        expect(screen.getByLabelText('Mật khẩu')).toHaveValue('')
+        expect(screen.queryByLabelText('Mật khẩu')).not.toBeInTheDocument()
         expect(screen.getByLabelText('Email')).toHaveValue('chu@example.com')
         expect(screen.getByLabelText('Mã OTP')).toHaveValue('')
+
         expect(
           await screen.findByRole('button', { name: 'Gửi lại sau 60 giây' }, { timeout: 2000 }),
         ).toBeDisabled()
@@ -1839,7 +1840,7 @@ describe('user app routing', () => {
 
       expect(await screen.findByLabelText('Mã OTP')).toHaveValue('')
       expect(screen.getByLabelText('Email')).toHaveValue('chu@example.com')
-      expect(screen.getByLabelText('Mật khẩu')).toHaveValue('')
+      expect(screen.queryByLabelText('Mật khẩu')).not.toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Gửi lại mã' }))
       expect(resendVerification).toHaveBeenCalledExactlyOnceWith({ email: 'chu@example.com' })
       expect(login).not.toHaveBeenCalled()
@@ -1863,7 +1864,6 @@ describe('user app routing', () => {
     async function fillVerification(user, code = '012345') {
       await user.type(await screen.findByLabelText('Email'), ' chu@example.com ')
       await user.type(screen.getByLabelText('Mã OTP'), code)
-      await user.type(screen.getByLabelText('Mật khẩu'), 'correct horse battery')
       await user.click(screen.getByRole('button', { name: 'Xác nhận email' }))
     }
 
@@ -1876,7 +1876,6 @@ describe('user app routing', () => {
       expect(verifyEmail).toHaveBeenCalledExactlyOnceWith({
         email: 'chu@example.com',
         code: '012345',
-        password: 'correct horse battery',
       })
       expect(screen.queryByLabelText('Mã OTP')).not.toBeInTheDocument()
       expect(getAccessToken()).toBeNull()
@@ -1891,16 +1890,18 @@ describe('user app routing', () => {
       expect(verifyEmail).not.toHaveBeenCalled()
     })
 
-    test('requires a password before sending the verification request', async () => {
+    test('verifies with email and OTP without asking for a password', async () => {
+      vi.mocked(verifyEmail).mockResolvedValueOnce(undefined)
       const user = renderRoute('/verify-email')
-      await user.type(await screen.findByLabelText('Email'), 'chu@example.com')
-      await user.type(screen.getByLabelText('Mã OTP'), '012345')
-      await user.click(screen.getByRole('button', { name: 'Xác nhận email' }))
+      expect(screen.queryByLabelText('Mật khẩu')).not.toBeInTheDocument()
 
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        'Mật khẩu phải có ít nhất 8 ký tự.',
-      )
-      expect(verifyEmail).not.toHaveBeenCalled()
+      await fillVerification(user)
+
+      expect(await screen.findByRole('status')).toHaveTextContent('Email đã được xác nhận.')
+      expect(verifyEmail).toHaveBeenCalledExactlyOnceWith({
+        email: 'chu@example.com',
+        code: '012345',
+      })
     })
 
     test.each([

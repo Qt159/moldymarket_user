@@ -1553,6 +1553,10 @@
     "paidBannerHint": "Hệ thống đã nhận được khoản chuyển khoản và tự động xác nhận đơn hàng của bạn.",
     "goToOrders": "Đi tới Đơn mua của tôi",
     "paidToast": "Thanh toán thành công! Đơn hàng của bạn đã được xác nhận.",
+    "bankTransferSuccessTitle": "Chuyển khoản thành công",
+    "bankTransferSuccessDescription": "Hệ thống đã nhận được khoản chuyển khoản và các đơn hàng của bạn đã được xác nhận.",
+    "bankTransferSuccessAmount": "Tổng tiền đã thanh toán:",
+    "continueShopping": "Tiếp tục mua sắm",
     "stages": {
       "bankPending": "Chờ chuyển khoản",
       "codPending": "Đã tạo đơn COD",

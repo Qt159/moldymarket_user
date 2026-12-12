@@ -14,6 +14,7 @@ import { CancelCheckoutButton } from '@/features/checkout/components/CancelCheck
 import { useCancelCheckout } from '@/features/checkout/hooks/useCancelCheckout'
 import { CheckoutPaymentOrders } from '@/features/checkout/components/CheckoutPaymentOrders'
 import { CheckoutPaymentStatus } from '@/features/checkout/components/CheckoutPaymentStatus'
+import { CheckoutPaymentSuccess } from '@/features/checkout/components/CheckoutPaymentSuccess'
 import { useCheckout } from '@/features/checkout/hooks/useCheckout'
 
 export function CheckoutPaymentPage() {
@@ -53,6 +54,10 @@ export function CheckoutPaymentPage() {
     )
 
   const checkout = query.data
+  if (stage === 'paid' && checkout.paymentResponse?.method === 'ONLINE_BANKING') {
+    return <CheckoutPaymentSuccess checkout={checkout} />
+  }
+
   return (
     <section className="checkout-page" aria-labelledby="checkout-payment-title">
       <div className="order-heading">
