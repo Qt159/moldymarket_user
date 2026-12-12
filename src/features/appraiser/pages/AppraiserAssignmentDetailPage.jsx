@@ -1053,9 +1053,7 @@ export function AppraiserAssignmentDetailPage() {
                         itemKey={key}
                         current={{ rating: 'GOOD', note: details[key] || '' }}
                         onRatingChange={() => {}}
-                        onNoteChange={(note) =>
-                          setDetails((prev) => ({ ...prev, [key]: note }))
-                        }
+                        onNoteChange={(note) => setDetails((prev) => ({ ...prev, [key]: note }))}
                         showNoteOnly
                       />
                     ))}
@@ -1129,9 +1127,7 @@ export function AppraiserAssignmentDetailPage() {
                         itemKey={key}
                         current={{ rating: 'GOOD', note: details[key] || '' }}
                         onRatingChange={() => {}}
-                        onNoteChange={(note) =>
-                          setDetails((prev) => ({ ...prev, [key]: note }))
-                        }
+                        onNoteChange={(note) => setDetails((prev) => ({ ...prev, [key]: note }))}
                         showNoteOnly
                       />
                     ))}
@@ -1212,9 +1208,7 @@ export function AppraiserAssignmentDetailPage() {
                       itemKey={key}
                       current={{ rating: 'GOOD', note: details[key] || '' }}
                       onRatingChange={() => {}}
-                      onNoteChange={(note) =>
-                        setDetails((prev) => ({ ...prev, [key]: note }))
-                      }
+                      onNoteChange={(note) => setDetails((prev) => ({ ...prev, [key]: note }))}
                       showNoteOnly
                     />
                   ))}
@@ -1233,9 +1227,7 @@ export function AppraiserAssignmentDetailPage() {
                       itemKey={key}
                       current={{ rating: 'GOOD', note: details[key] || '' }}
                       onRatingChange={() => {}}
-                      onNoteChange={(note) =>
-                        setDetails((prev) => ({ ...prev, [key]: note }))
-                      }
+                      onNoteChange={(note) => setDetails((prev) => ({ ...prev, [key]: note }))}
                       showNoteOnly
                     />
                   ))}

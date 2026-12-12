@@ -44,7 +44,10 @@ export function ChecklistItemCompact({
   if (showNoteOnly) {
     return (
       <div className="space-y-1.5">
-        <label className="block text-xs font-medium text-muted-foreground" htmlFor={`detail-${itemKey}`}>
+        <label
+          className="block text-xs font-medium text-muted-foreground"
+          htmlFor={`detail-${itemKey}`}
+        >
           {t(`appraiser.checklist.detailLabels.${itemKey}`)}
         </label>
         <textarea
@@ -112,9 +115,7 @@ export function ChecklistItemCompact({
         </div>
       ) : (
         current.note && (
-          <div className="text-xs text-muted-foreground italic truncate">
-            {current.note}
-          </div>
+          <div className="text-xs text-muted-foreground italic truncate">{current.note}</div>
         )
       )}
     </div>
